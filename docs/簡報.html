@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 需求評估助理｜法金數位規劃原型簡報</title>
+  <style>
+    :root {
+      --stage: #1c1b19;
+      --paper: #f6f4ef;
+      --primary: #14263c;
+      --accent: #b83227;
+      --ink: #171716;
+      --muted: #5c5953;
+      --rule: #cfc9be;
+      --tint: #e4dfd5;
+      --font-serif: "Songti TC", "PMingLiU", "Noto Serif TC", Georgia, serif;
+      --font-sans: "PingFang TC", "Microsoft JhengHei", -apple-system, "Helvetica Neue", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--stage);
+      color: var(--ink);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 螢幕檢視：等比縮放 1280×720 畫布 */
+    .viewport {
+      position: fixed;
+      inset: 0 0 var(--controls-space, 52px) 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .deck {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--paper);
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+      padding: 48px 72px 32px 72px;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* 統一基線元素：章節標記與頁尾註腳 */
+    .kicker {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+    }
+
+    .slide-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-footnote {
+      flex-shrink: 0;
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 28px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .folio {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ==================== 第 1 頁：問題（超大問句＋極簡對比） ==================== */
+    .s1-hero {
+      width: 960px;
+      margin-top: 4px;
+    }
+
+    .s1-question {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 56px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+
+    .s1-lead {
+      margin: 22px 0 0 0;
+      max-width: 820px;
+      font-size: 21px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .s1-compare {
+      margin-top: auto;
+      padding-top: 26px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 44% 56%;
+    }
+
+    .s1-col-now {
+      padding-right: 44px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .s1-col-next {
+      padding-left: 48px;
+    }
+
+    .s1-col-label {
+      margin: 0 0 16px 0;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .s1-col-now .s1-col-label {
+      color: var(--muted);
+    }
+
+    .s1-col-next .s1-col-label {
+      color: var(--primary);
+    }
+
+    .s1-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .s1-list li {
+      font-size: 19px;
+      line-height: 1.48;
+      padding-left: 22px;
+      position: relative;
+    }
+
+    .s1-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 13px;
+      width: 10px;
+      height: 1.5px;
+      background: var(--rule);
+    }
+
+    .s1-col-now .s1-list li {
+      color: var(--muted);
+    }
+
+    .s1-col-next .s1-list li {
+      color: var(--ink);
+    }
+
+    .s1-col-next .s1-list li::before {
+      background: var(--primary);
+    }
+
+    /* ==================== 第 2 頁：解法（單一橫向流程線） ==================== */
+    .s2-head {
+      display: grid;
+      grid-template-columns: 64% 36%;
+      align-items: end;
+      gap: 40px;
+      margin-bottom: 54px;
+    }
+
+    .s2-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 38px;
+      line-height: 1.28;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .s2-side-note {
+      margin: 0;
+      padding-left: 24px;
+      border-left: 1px solid var(--rule);
+      font-size: 18.5px;
+      line-height: 1.58;
+      color: var(--muted);
+    }
+
+    .s2-flow-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .s2-axis-svg {
+      width: 100%;
+      height: 44px;
+      display: block;
+      margin-bottom: 18px;
+    }
+
+    .s2-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+    }
+
+    .s2-step-num {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .s2-step-title {
+      margin: 0 0 12px 0;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .s2-step-desc {
+      margin: 0;
+      font-size: 18.5px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    /* ==================== 第 3 頁：案例（超大數字 150→105 與明確阻擋） ==================== */
+    .s3-head {
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .s3-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 32px;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .s3-split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 56% 44%;
+      padding-top: 28px;
+    }
+
+    .s3-left {
+      padding-right: 48px;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s3-context {
+      margin: 0;
+      font-size: 18.5px;
+      color: var(--muted);
+    }
+
+    .s3-hero-number {
+      margin: 8px 0 14px 0;
+      font-family: var(--font-serif);
+      font-size: 90px;
+      line-height: 1.02;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .s3-num-before {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .s3-num-arrow {
+      font-size: 52px;
+      color: var(--rule);
+      margin: 0 10px;
+      vertical-align: 10px;
+    }
+
+    .s3-num-after {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .s3-num-unit {
+      font-family: var(--font-sans);
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--primary);
+      margin-left: 8px;
+    }
+
+    .s3-bars-svg {
+      width: 100%;
+      height: 112px;
+      display: block;
+    }
+
+    .s3-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .s3-metric-first {
+      padding-right: 24px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .s3-metric-second {
+      padding-left: 28px;
+    }
+
+    .s3-metric-val {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .s3-metric-sub {
+      margin-top: 4px;
+      font-size: 18px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .s3-right {
+      padding-left: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .s3-block-rule {
+      width: 64px;
+      height: 3px;
+      background: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .s3-verdict {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 52px;
+      line-height: 1.12;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .s3-verdict-reason {
+      margin: 12px 0 0 0;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .s3-ledger {
+      margin: 34px 0 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .s3-ledger li {
+      padding: 14px 0;
+      border-top: 1px solid var(--rule);
+      font-size: 18.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .s3-ledger-key {
+      display: block;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .s3-ledger-accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ==================== 第 4 頁：安全與驗證（一條分界線：左 AI、右程式） ==================== */
+    .s4-title {
+      margin: 0 0 26px 0;
+      font-family: var(--font-serif);
+      font-size: 36px;
+      line-height: 1.28;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .s4-divide {
+      flex: 1;
+      min-height: 0;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 35% 24% 41%;
+      align-items: stretch;
+    }
+
+    .s4-col {
+      padding-top: 24px;
+      padding-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .s4-col-left {
+      padding-right: 28px;
+    }
+
+    .s4-col-right {
+      padding-left: 32px;
+    }
+
+    .s4-col-head {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .s4-col-left .s4-col-head {
+      color: var(--muted);
+    }
+
+    .s4-col-right .s4-col-head {
+      color: var(--primary);
+    }
+
+    .s4-col-sub {
+      margin: 6px 0 20px 0;
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .s4-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .s4-list li {
+      font-size: 19px;
+      line-height: 1.5;
+      color: var(--ink);
+      padding-left: 22px;
+      position: relative;
+    }
+
+    .s4-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 13px;
+      width: 10px;
+      height: 1.5px;
+      background: var(--primary);
+    }
+
+    .s4-col-left .s4-list li::before {
+      background: var(--rule);
+    }
+
+    .s4-forbid {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      font-size: 18.5px;
+      line-height: 1.5;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .s4-seam {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 36px;
+      padding: 20px 0;
+    }
+
+    .s4-seam::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: var(--primary);
+      transform: translateX(-50%);
+    }
+
+    .s4-gate {
+      position: relative;
+      z-index: 1;
+      background: var(--paper);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .s4-gate-dir {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--primary);
+      line-height: 1.35;
+    }
+
+    .s4-gate-detail {
+      margin-top: 4px;
+      font-size: 18px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .s4-limits {
+      flex-shrink: 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      font-size: 18px;
+      line-height: 1.52;
+      color: var(--muted);
+    }
+
+    .s4-limits strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* ==================== 第 5 頁：落地計畫與 AI 協作（時間軸＋分工與實測修復） ==================== */
+    .s5-title {
+      margin: 0 0 28px 0;
+      font-family: var(--font-serif);
+      font-size: 36px;
+      line-height: 1.28;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .s5-timeline-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .s5-axis-svg {
+      width: 100%;
+      height: 30px;
+      display: block;
+      margin-bottom: 14px;
+    }
+
+    .s5-phases {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+
+    .s5-phase-num {
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .s5-phase-name {
+      margin: 0 0 10px 0;
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.25;
+    }
+
+    .s5-phase-goal {
+      margin: 0 0 14px 0;
+      font-size: 18px;
+      line-height: 1.52;
+      color: var(--ink);
+    }
+
+    .s5-phase-stop {
+      margin: 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      font-size: 18px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+
+    .s5-stop-key {
+      color: var(--accent);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .s5-proof {
+      flex-shrink: 0;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--primary);
+      display: grid;
+      grid-template-columns: 38% 62%;
+    }
+
+    .s5-proof-left {
+      padding-right: 32px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .s5-proof-right {
+      padding-left: 36px;
+    }
+
+    .s5-proof-label {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .s5-proof-text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    /* ==================== 螢幕底部極簡控制列（無圓角膠囊、無陰影） ==================== */
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 44px;
+      background: #141311;
+      border-top: 1px solid #302e2a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 0 16px;
+      color: #d8d4cb;
+      font-size: 13px;
+      white-space: nowrap;
+      z-index: 100;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid #3e3b36;
+      background: transparent;
+      color: #ece9e1;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 6px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      border-color: #9e998e;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .pages {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .page-btn {
+      appearance: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #8f8a80;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 8px 4px 8px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      color: #f6f4ef;
+      border-bottom-color: #f6f4ef;
+      font-weight: 600;
+    }
+
+    .counter {
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: #b5b0a5;
+      flex-shrink: 0;
+    }
+
+    .kbd-hint {
+      font-size: 12px;
+      color: #7d7970;
+      padding-left: 12px;
+      border-left: 1px solid #302e2a;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 720px) {
+      .kbd-hint {
+        display: none;
+      }
+
+      .controls {
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .pages {
+        display: none;
+      }
+
+      .controls {
+        gap: 8px;
+        padding: 0 10px;
+      }
+
+      .ctrl-btn {
+        font-size: 12px;
+        padding: 5px 9px;
+      }
+
+      .counter {
+        min-width: 36px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .controls {
+        gap: 6px;
+        padding: 0 8px;
+      }
+
+      .ctrl-btn {
+        font-size: 11.5px;
+        padding: 4px 7px;
+      }
+
+      .counter {
+        min-width: 32px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* 列印成 PDF：一頁一張 16:9 橫式 */
+    @page {
+      size: 13.3333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 1280px !important;
+        height: auto !important;
+        background: var(--paper) !important;
+        overflow: visible !important;
+      }
+
+      .viewport {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        width: 1280px !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .deck {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+      }
+
+      .slide {
+        position: relative !important;
+        inset: auto !important;
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .controls {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport" aria-label="AI 需求評估助理簡報">
+    <div class="deck" id="deck">
+
+      <!-- ==================== 第 1 頁：問題 ==================== -->
+      <section class="slide active" data-slide="1" aria-label="第 1 頁：問題定義">
+        <div class="slide-main">
+          <p class="kicker">01　問題定義</p>
+
+          <div class="s1-hero">
+            <h1 class="s1-question">AI 點子這麼多，<br />怎麼避免做到一半才撞到紅線？</h1>
+            <p class="s1-lead">前期評估靠人工且標準不一，容易在資訊缺漏下誤判風險，投入開發與會簽才被迫返工。</p>
+          </div>
+
+          <div class="s1-compare" aria-label="現在與目標狀態對比">
+            <div class="s1-col-now">
+              <h2 class="s1-col-label">現在</h2>
+              <ul class="s1-list">
+                <li>提案散落口頭、信件與簡報，資訊不全就粗估</li>
+                <li>評估標準因人而異，多案難以橫向比較與排序</li>
+                <li>敏感資料與跨部門會簽，進開發才發現觸及紅線</li>
+              </ul>
+            </div>
+            <div class="s1-col-next">
+              <h2 class="s1-col-label">要變成</h2>
+              <ul class="s1-list">
+                <li>動工前先用同一套結構化工具收斂提案事實</li>
+                <li>一致的風險分級與工時試算，讓管理層有排序依據</li>
+                <li>提案初期即標出紅線與必會簽單位，避免後期退件</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footnote">
+          <span>註：以上痛點皆為尚未訪談之假設，須先完成業務、規劃、資訊與資安法遵風管 4 類訪談（各 5 題）後驗證修正；不編造市場數據。</span>
+          <span class="folio">01 / 05</span>
+        </footer>
+      </section>
+
+      <!-- ==================== 第 2 頁：解法 ==================== -->
+      <section class="slide" data-slide="2" aria-label="第 2 頁：系統解法">
+        <div class="slide-main">
+          <p class="kicker">02　系統解法</p>
+
+          <div class="s2-head">
+            <h1 class="s2-title">把提案收斂成四步標準流程，<br />讓缺漏與風險在動工前透明可見。</h1>
+            <p class="s2-side-note">與聊天機器人的差異：不讓 AI 自由給分，治理標準寫成透明可稽核的程式。</p>
+          </div>
+
+          <div class="s2-flow-wrap">
+            <svg class="s2-axis-svg" viewBox="0 0 1136 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四階段橫向流程線：結構化追問、確定性規則判定、會簽與檢查清單、一頁式主管摘要">
+              <line x1="0" y1="22" x2="1126" y2="22" stroke="#14263c" stroke-width="1.5" />
+              <polygon points="1136,22 1122,16 1122,28" fill="#14263c" />
+              <line x1="0" y1="12" x2="0" y2="38" stroke="#14263c" stroke-width="2" />
+              <line x1="292" y1="12" x2="292" y2="38" stroke="#14263c" stroke-width="2" />
+              <line x1="584" y1="12" x2="584" y2="38" stroke="#14263c" stroke-width="2" />
+              <line x1="876" y1="12" x2="876" y2="38" stroke="#14263c" stroke-width="2" />
+            </svg>
+
+            <div class="s2-steps">
+              <div>
+                <div class="s2-step-num">01</div>
+                <h2 class="s2-step-title">結構化追問</h2>
+                <p class="s2-step-desc">依序補齊 9 項關鍵事實（件數、耗時、資料與模型），支援離線表單或 AI 抽取。</p>
+              </div>
+              <div>
+                <div class="s2-step-num">02</div>
+                <h2 class="s2-step-title">確定性規則判定</h2>
+                <p class="s2-step-desc">程式即時計算風險等級、阻擋紅線與工時效益；風險欄位缺漏一律判「待確認」。</p>
+              </div>
+              <div>
+                <div class="s2-step-num">03</div>
+                <h2 class="s2-step-title">會簽與檢查清單</h2>
+                <p class="s2-step-desc">自動列出必會簽部門（業務、資訊，依條件納管資安、法遵、風管）與管控條件。</p>
+              </div>
+              <div>
+                <div class="s2-step-num">04</div>
+                <h2 class="s2-step-title">一頁式主管摘要</h2>
+                <p class="s2-step-desc">輸出問題、場景、導入後流程與異常警示；AI 異常時自動退回確定性範本。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footnote">
+          <span>註：效益門檻（月省 30 小時）與各項規則皆為示範假設，待訪談與合規確認；原型提供 2 組虛構範例一鍵體驗。</span>
+          <span class="folio">02 / 05</span>
+        </footer>
+      </section>
+
+      <!-- ==================== 第 3 頁：案例（虛構徵審案） ==================== -->
+      <section class="slide" data-slide="3" aria-label="第 3 頁：案例試算">
+        <div class="slide-main">
+          <div class="s3-head">
+            <p class="kicker">03　案例試算｜虛構徵審案</p>
+            <h1 class="s3-title">試算月省 45 小時仍即時阻擋：紅線永遠優先於效益。</h1>
+          </div>
+
+          <div class="s3-split">
+            <div class="s3-left">
+              <div>
+                <p class="s3-context">每月作業工時試算（假設 200 件 × 每件 45 分鐘、節省 30%）</p>
+                <div class="s3-hero-number" aria-label="現行 150 小時降至 105 小時">
+                  <span class="s3-num-before">150</span><span class="s3-num-arrow">→</span><span class="s3-num-after">105</span><span class="s3-num-unit">小時</span>
+                </div>
+
+                <svg class="s3-bars-svg" viewBox="0 0 580 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="每月工時對比長條圖：現行 150 小時，導入後 105 小時並預估節省 45 小時">
+                  <text x="0" y="22" font-size="18" fill="#5c5953" font-family="PingFang TC, Microsoft JhengHei, sans-serif">現行工時</text>
+                  <rect x="0" y="32" width="450" height="16" fill="#5c5953" />
+                  <text x="464" y="46" font-size="18" font-weight="600" fill="#5c5953" font-family="PingFang TC, Microsoft JhengHei, sans-serif">150 小時</text>
+
+                  <text x="0" y="78" font-size="18" fill="#14263c" font-family="PingFang TC, Microsoft JhengHei, sans-serif">導入後工時與預估節省</text>
+                  <rect x="0" y="88" width="315" height="16" fill="#14263c" />
+                  <rect x="315" y="88" width="135" height="16" fill="#e4dfd5" />
+                  <line x1="450" y1="84" x2="450" y2="108" stroke="#14263c" stroke-width="1.5" />
+                  <text x="464" y="102" font-size="18" font-weight="600" fill="#14263c" font-family="PingFang TC, Microsoft JhengHei, sans-serif">105（省 45）</text>
+                </svg>
+              </div>
+
+              <div class="s3-metrics">
+                <div class="s3-metric-first">
+                  <div class="s3-metric-val">45 小時／月</div>
+                  <div class="s3-metric-sub">超過 30 小時假設門檻</div>
+                </div>
+                <div class="s3-metric-second">
+                  <div class="s3-metric-val">540 小時／年</div>
+                  <div class="s3-metric-sub">45 小時 × 12 個月</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="s3-right">
+              <div>
+                <div class="s3-block-rule" aria-hidden="true"></div>
+                <h2 class="s3-verdict">立即阻擋</h2>
+                <p class="s3-verdict-reason">聯徵資料不可送外部雲端模型</p>
+              </div>
+
+              <ul class="s3-ledger">
+                <li>
+                  <span class="s3-ledger-key">風險與判定</span>
+                  <span class="s3-ledger-accent">高風險・需先調整方案</span>（阻擋優先於效益排序）
+                </li>
+                <li>
+                  <span class="s3-ledger-key">五部門全會簽（5 / 5）</span>
+                  業務・資訊・資安・法遵・風險管理
+                </li>
+                <li>
+                  <span class="s3-ledger-key">系統自動改寫導入後流程</span>
+                  改由內部模型環境草擬，經人工覆核並留存稽核紀錄
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footnote">
+          <span>註：本案為完全虛構之徵審案例與假設輸入，非實際成效；聯徵資料使用與模型部署限制均需合規確認。</span>
+          <span class="folio">03 / 05</span>
+        </footer>
+      </section>
+
+      <!-- ==================== 第 4 頁：安全與驗證 ==================== -->
+      <section class="slide" data-slide="4" aria-label="第 4 頁：安全與驗證">
+        <div class="slide-main">
+          <p class="kicker">04　安全與驗證</p>
+          <h1 class="s4-title">不把治理決策交給機率模型：語言歸 AI，判定全歸程式。</h1>
+
+          <div class="s4-divide">
+            <div class="s4-col s4-col-left">
+              <h2 class="s4-col-head">AI 能做</h2>
+              <p class="s4-col-sub">僅處理自然語言</p>
+              <ul class="s4-list">
+                <li>從對話抽取缺漏事實，絕不覆寫已知欄位</li>
+                <li>依既定結果撰寫主管摘要，失敗自動退回範本</li>
+              </ul>
+              <p class="s4-forbid">不可判風險、不可算效益、<br />不可略過阻擋與會簽。</p>
+            </div>
+
+            <div class="s4-seam" aria-label="資料進出分界線之兩道防線">
+              <div class="s4-gate">
+                <div class="s4-gate-dir">← 送出前遮罩</div>
+                <div class="s4-gate-detail">身分證・手機・Email</div>
+              </div>
+              <div class="s4-gate">
+                <div class="s4-gate-dir">回傳後查核 →</div>
+                <div class="s4-gate-detail">比對公式數字並警示異常</div>
+              </div>
+            </div>
+
+            <div class="s4-col s4-col-right">
+              <h2 class="s4-col-head">只有程式能做</h2>
+              <p class="s4-col-sub">零 AI 依賴・同輸入必得同結果・離線可跑</p>
+              <ul class="s4-list">
+                <li>風險等級判定、紅線阻擋與會簽部門清單</li>
+                <li>固定公式計算工時效益與四象限分級</li>
+                <li>強制標列人工覆核、稽核紀錄與權限控管</li>
+                <li>以獨立自動化測試鎖定規則與邊界契約</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="s4-limits">
+            <strong>誠實揭露已知限制：</strong>僅為本機單人原型（記憶體暫存、無登入分權）；遮罩限身分證／手機／Email；僅限虛構資料，嚴禁真實客戶資料。
+          </div>
+        </div>
+
+        <footer class="slide-footnote">
+          <span>註：本原型尚未上線亦尚未完成合規審查；正式導入前所有資安、個資與法規事項皆需合規確認。</span>
+          <span class="folio">04 / 05</span>
+        </footer>
+      </section>
+
+      <!-- ==================== 第 5 頁：落地計畫與 AI 協作 ==================== -->
+      <section class="slide" data-slide="5" aria-label="第 5 頁：落地計畫與 AI 協作">
+        <div class="slide-main">
+          <p class="kicker">05　落地計畫與協作驗證</p>
+          <h1 class="s5-title">四階段推進、每關設停損；用分工與實測守住原型品質。</h1>
+
+          <div class="s5-timeline-wrap">
+            <svg class="s5-axis-svg" viewBox="0 0 1136 30" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四階段落地時間軸：階段 0 至階段 3">
+              <line x1="0" y1="15" x2="1126" y2="15" stroke="#14263c" stroke-width="1.5" />
+              <polygon points="1136,15 1122,9 1122,21" fill="#14263c" />
+              <line x1="0" y1="6" x2="0" y2="26" stroke="#14263c" stroke-width="2" />
+              <line x1="291" y1="6" x2="291" y2="26" stroke="#14263c" stroke-width="2" />
+              <line x1="582" y1="6" x2="582" y2="26" stroke="#14263c" stroke-width="2" />
+              <line x1="873" y1="6" x2="873" y2="26" stroke="#14263c" stroke-width="2" />
+            </svg>
+
+            <div class="s5-phases">
+              <div>
+                <div class="s5-phase-num">PHASE 0</div>
+                <h2 class="s5-phase-name">訪談校準</h2>
+                <p class="s5-phase-goal">訪談 4 類對象，校準規則與效益門檻。</p>
+                <p class="s5-phase-stop"><span class="s5-stop-key">停損</span>痛點未成立或無共識即止。</p>
+              </div>
+              <div>
+                <div class="s5-phase-num">PHASE 1</div>
+                <h2 class="s5-phase-name">沙盒試點</h2>
+                <p class="s5-phase-goal">僅用虛構或去識別資料，驗證一致率與可用性。</p>
+                <p class="s5-phase-stop"><span class="s5-stop-key">停損</span>覆核成本高於收益，改純規則。</p>
+              </div>
+              <div>
+                <div class="s5-phase-num">PHASE 2</div>
+                <h2 class="s5-phase-name">內網受控</h2>
+                <p class="s5-phase-goal">補齊登入分權、資料庫、完整遮罩與企業模型。</p>
+                <p class="s5-phase-stop"><span class="s5-stop-key">停損</span>資安或合規未過即暫緩。</p>
+              </div>
+              <div>
+                <div class="s5-phase-num">PHASE 3</div>
+                <h2 class="s5-phase-name">擴大推廣</h2>
+                <p class="s5-phase-goal">跨單位納管提案，定期量測並校準門檻。</p>
+                <p class="s5-phase-stop"><span class="s5-stop-key">停損</span>採用率低落或重大風險即凍結。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="s5-proof">
+            <div class="s5-proof-left">
+              <p class="s5-proof-label">AI 協作分工（職責分離、互相驗收）</p>
+              <p class="s5-proof-text">Claude 協調與瀏覽器實測<br />Codex 獨立測試修補・Gemini 核心實作與簡報</p>
+            </div>
+            <div class="s5-proof-right">
+              <p class="s5-proof-label">瀏覽器實測抓到並修復的 3 項缺陷</p>
+              <p class="s5-proof-text">① 條列編號誤觸數字警示　② 本機伺服器未擋跨站請求<br />③ 阻擋時摘要未改寫為調整後流程</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footnote">
+          <span>註：本原型尚未上線亦尚未完成合規審查；各階段進退與門檻校準均須依實際訪談、測試與合規確認決定。</span>
+          <span class="folio">05 / 05</span>
+        </footer>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 螢幕操作控制列（列印 PDF 時自動隱藏） -->
+  <nav class="controls" aria-label="簡報頁面導覽">
+    <button class="ctrl-btn" id="prevBtn" type="button" aria-label="上一頁">← 上一頁</button>
+    <div class="pages" id="pages" role="tablist" aria-label="頁碼"></div>
+    <span class="counter" id="counter">1 / 5</span>
+    <button class="ctrl-btn" id="nextBtn" type="button" aria-label="下一頁">下一頁 →</button>
+    <button class="ctrl-btn" id="printBtn" type="button" aria-label="列印或另存 PDF">列印 / PDF</button>
+    <span class="kbd-hint">支援 ← → 鍵切換</span>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var viewportEl = document.querySelector(".viewport");
+      var controlsEl = document.querySelector(".controls");
+      var deck = document.getElementById("deck");
+      var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+      var pagesEl = document.getElementById("pages");
+      var counterEl = document.getElementById("counter");
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var printBtn = document.getElementById("printBtn");
+
+      var total = slides.length;
+      var current = 0;
+
+      function clamp(index) {
+        if (index < 0) return 0;
+        if (index >= total) return total - 1;
+        return index;
+      }
+
+      function buildPages() {
+        pagesEl.textContent = "";
+        for (var i = 0; i < total; i++) {
+          (function (idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "page-btn";
+            btn.textContent = "0" + (idx + 1);
+            btn.setAttribute("aria-label", "前往第 " + (idx + 1) + " 頁");
+            btn.addEventListener("click", function () {
+              goTo(idx);
+            });
+            pagesEl.appendChild(btn);
+          })(i);
+        }
+      }
+
+      function goTo(index, updateHash) {
+        current = clamp(index);
+        for (var i = 0; i < total; i++) {
+          slides[i].classList.toggle("active", i === current);
+        }
+        var btns = pagesEl.querySelectorAll(".page-btn");
+        for (var j = 0; j < btns.length; j++) {
+          btns[j].classList.toggle("active", j === current);
+        }
+        counterEl.textContent = (current + 1) + " / " + total;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+
+        if (updateHash !== false) {
+          try {
+            history.replaceState(null, "", "#" + (current + 1));
+          } catch (e) {
+            // 某些本機檔案環境不允許 replaceState，忽略即可
+          }
+        }
+      }
+
+      function fitDeck() {
+        var controlsSpace = 44;
+        if (controlsEl) {
+          var ctrlRect = controlsEl.getBoundingClientRect();
+          if (ctrlRect.height > 0) {
+            controlsSpace = Math.ceil(ctrlRect.height);
+          }
+        }
+        document.documentElement.style.setProperty("--controls-space", controlsSpace + "px");
+
+        var winW = Math.min(window.innerWidth || 1280, document.documentElement.clientWidth || 1280);
+        var winH = Math.min(window.innerHeight || 720, document.documentElement.clientHeight || 720);
+        var pad = winW <= 480 ? 8 : 16;
+        var availW = Math.max(1, winW - pad * 2);
+        var availH = Math.max(1, winH - controlsSpace - pad * 2);
+        if (viewportEl) {
+          var vpRect = viewportEl.getBoundingClientRect();
+          if (vpRect.width > 0 && vpRect.height > 0) {
+            availW = Math.max(1, vpRect.width - pad * 2);
+            availH = Math.max(1, vpRect.height - pad * 2);
+          }
+        }
+        var scale = Math.min(availW / 1280, availH / 720);
+        if (scale < 0.1) scale = 0.1;
+        deck.style.transform = "translate(-50%, -50%) scale(" + scale.toFixed(4) + ")";
+      }
+
+      prevBtn.addEventListener("click", function () {
+        goTo(current - 1);
+      });
+
+      nextBtn.addEventListener("click", function () {
+        goTo(current + 1);
+      });
+
+      printBtn.addEventListener("click", function () {
+        window.print();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goTo(total - 1);
+        }
+      });
+
+      var touchStartX = null;
+      document.addEventListener("touchstart", function (e) {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", function (e) {
+        if (touchStartX === null || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 45) {
+          goTo(dx < 0 ? current + 1 : current - 1);
+        }
+      }, { passive: true });
+
+      window.addEventListener("load", fitDeck);
+      window.addEventListener("resize", fitDeck);
+      window.addEventListener("orientationchange", fitDeck);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitDeck);
+      }
+      window.addEventListener("beforeprint", function () {
+        deck.style.transform = "none";
+      });
+      window.addEventListener("afterprint", fitDeck);
+      window.addEventListener("hashchange", function () {
+        var m = /^#(\d+)$/.exec(window.location.hash);
+        if (m) goTo(parseInt(m[1], 10) - 1, false);
+      });
+
+      buildPages();
+      var initMatch = /^#(\d+)$/.exec(window.location.hash);
+      goTo(initMatch ? parseInt(initMatch[1], 10) - 1 : 0, false);
+      fitDeck();
+    })();
+  </script>
+</body>
+</html>

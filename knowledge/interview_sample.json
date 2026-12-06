@@ -1,0 +1,185 @@
+{
+  "candidates": [
+    {
+      "title": "財報登打",
+      "pain": "客戶財報需逐欄登打授信系統",
+      "scenario": "在行內草擬財報欄位，人工覆核後寫回授信系統",
+      "quote": "客戶的財務報表要一欄一欄打進授信系統，每月大約 200 件，每件要 30 分鐘。",
+      "facts": {
+        "department": {
+          "value": "法金授信作業科",
+          "quote": "受訪單位：法金授信作業科"
+        },
+        "monthly_cases": {
+          "value": 200,
+          "quote": "每月大約 200 件"
+        },
+        "minutes_per_case": {
+          "value": 30,
+          "quote": "每件要 30 分鐘"
+        },
+        "expected_saving_ratio": {
+          "value": 0.5,
+          "quote": "大概能省 50% 時間"
+        },
+        "data_types": {
+          "value": [
+            "trade_secret"
+          ],
+          "quote": "公司把客戶財報當營業秘密管理"
+        },
+        "external_model": {
+          "value": false,
+          "quote": "資料只能留在行內，不能送外部雲端"
+        },
+        "ai_action": {
+          "value": "draft",
+          "quote": "先幫忙把欄位填好草稿，人再檢查"
+        },
+        "customer_facing": {
+          "value": false,
+          "quote": "不會直接給客戶看"
+        },
+        "system_integration": {
+          "value": true,
+          "quote": "填好的資料要寫回授信系統"
+        }
+      }
+    },
+    {
+      "title": "初審意見起草",
+      "pain": "整理個資及聯徵結果、撰寫初審意見耗時",
+      "scenario": "外部模型起草初審意見，由人員修改，串接系統取資料",
+      "quote": "要整理負責人的個人資料和聯徵查詢結果，每月 120 件，每件 45 分鐘。",
+      "facts": {
+        "department": {
+          "value": "法金授信作業科",
+          "quote": "受訪單位：法金授信作業科"
+        },
+        "monthly_cases": {
+          "value": 120,
+          "quote": "每月 120 件"
+        },
+        "minutes_per_case": {
+          "value": 45,
+          "quote": "每件 45 分鐘"
+        },
+        "expected_saving_ratio": {
+          "value": 0.4,
+          "quote": "估計省 40% 時間"
+        },
+        "data_types": {
+          "value": [
+            "personal",
+            "credit_bureau"
+          ],
+          "quote": "要整理負責人的個人資料和聯徵查詢結果"
+        },
+        "external_model": {
+          "value": true,
+          "quote": "想用外部雲端模型起草初審意見"
+        },
+        "ai_action": {
+          "value": "draft",
+          "quote": "起草初審意見，人再修改"
+        },
+        "customer_facing": {
+          "value": false,
+          "quote": "意見只給內部看，不給客戶"
+        },
+        "system_integration": {
+          "value": true,
+          "quote": "需要串接授信系統取資料"
+        }
+      }
+    },
+    {
+      "title": "內部授信規章查詢",
+      "pain": "翻找內部授信規章費時且未統計次數",
+      "scenario": "行內助理提供授信條文建議，不串接系統",
+      "quote": "查內部授信規章每次要翻 10 分鐘，次數很多但沒有統計過。",
+      "facts": {
+        "department": {
+          "value": "法金授信作業科",
+          "quote": "受訪單位：法金授信作業科"
+        },
+        "minutes_per_case": {
+          "value": 10,
+          "quote": "查內部授信規章每次要翻 10 分鐘"
+        },
+        "expected_saving_ratio": {
+          "value": 0.6,
+          "quote": "大概省 60% 時間"
+        },
+        "data_types": {
+          "value": [
+            "internal"
+          ],
+          "quote": "只用內部一般資料"
+        },
+        "external_model": {
+          "value": false,
+          "quote": "在行內環境跑，不送外部雲端"
+        },
+        "ai_action": {
+          "value": "suggest",
+          "quote": "希望有個助理提供相關條文建議"
+        },
+        "customer_facing": {
+          "value": false,
+          "quote": "也不面向客戶"
+        },
+        "system_integration": {
+          "value": false,
+          "quote": "不串接系統"
+        }
+      }
+    },
+    {
+      "title": "公開產業新聞整理",
+      "pain": "拜訪前需閱讀產業新聞",
+      "scenario": "用行內模型整理公開新聞重點，供內部參考",
+      "quote": "拜訪客戶前要看公開的產業新聞，每月 80 次，每次 15 分鐘。",
+      "facts": {
+        "department": {
+          "value": "法金授信作業科",
+          "quote": "受訪單位：法金授信作業科"
+        },
+        "monthly_cases": {
+          "value": 80,
+          "quote": "每月 80 次"
+        },
+        "minutes_per_case": {
+          "value": 15,
+          "quote": "每次 15 分鐘"
+        },
+        "expected_saving_ratio": {
+          "value": 0.5,
+          "quote": "可以省 50% 時間"
+        },
+        "data_types": {
+          "value": [
+            "public"
+          ],
+          "quote": "只用公開資料"
+        },
+        "external_model": {
+          "value": false,
+          "quote": "用行內的模型就好，不送外部雲端"
+        },
+        "ai_action": {
+          "value": "suggest",
+          "quote": "希望 AI 提供重點建議"
+        },
+        "customer_facing": {
+          "value": false,
+          "quote": "內容只給我們自己看，不給客戶"
+        },
+        "system_integration": {
+          "value": false,
+          "quote": "不串接系統"
+        }
+      }
+    }
+  ]
+}
