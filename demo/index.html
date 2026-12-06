@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 需求評估助理</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title">AI 需求評估助理</h1>
+        <p class="brand-subtitle">結構化風險分級、會簽部門與效益初評儀表板</p>
+      </div>
+      <div class="header-status">
+        <a href="interview.html" class="btn btn-secondary btn-sm">訪談優先排序</a>
+        <span id="mode-badge" class="badge badge-neutral">尚未建立評估</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="notice-bar no-print" role="note">
+    <div class="notice-inner">
+      <strong>資料安全提醒：</strong>請勿輸入真實客戶資料（如姓名、身分證字號、手機、帳號或機密合約）。本系統所有風險門檻、會簽規則與效益基準皆為示範假設。
+    </div>
+  </div>
+
+  <main class="container">
+    <div id="workspace-grid" class="main-grid no-print">
+      <!-- 左欄：建立需求與追問對話 -->
+      <section class="left-column" aria-label="需求輸入與追問對話">
+        <!-- 建立新評估 -->
+        <div id="setup-card" class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">建立評估需求</h2>
+              <p class="card-hint">請輸入需求標題與痛點，或一鍵帶入虛構範例</p>
+            </div>
+          </div>
+
+          <div class="example-bar" aria-label="虛構範例">
+            <span class="example-label">虛構範例：</span>
+            <button type="button" id="example-1-btn" class="btn btn-secondary btn-sm">
+              範例一：內部規章問答查詢
+            </button>
+            <button type="button" id="example-2-btn" class="btn btn-secondary btn-sm">
+              範例二：徵審資料摘要建議
+            </button>
+          </div>
+
+          <form id="create-session-form" class="form-stack">
+            <div class="form-group">
+              <label for="input-title" class="form-label">需求標題</label>
+              <input
+                type="text"
+                id="input-title"
+                name="title"
+                class="form-control"
+                placeholder="例如：內部作業手冊與公告快速檢索助理"
+                maxlength="120"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="input-pain" class="form-label">現行痛點與預期用途</label>
+              <textarea
+                id="input-pain"
+                name="pain"
+                class="form-control"
+                rows="4"
+                placeholder="簡述目前流程耗時、人力瓶頸，以及希望 AI 協助的環節"
+                required
+              ></textarea>
+            </div>
+
+            <div id="setup-error" class="inline-error" role="alert" hidden></div>
+
+            <div class="form-actions">
+              <button type="submit" id="start-btn" class="btn btn-primary">開始評估</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 追問對話工作區 -->
+        <div id="chat-card" class="card" hidden>
+          <div class="card-header">
+            <div class="header-title-wrap">
+              <h2 class="card-title" id="session-title-heading">需求追問</h2>
+              <p class="card-hint" id="session-progress-text">尚未開始</p>
+            </div>
+            <button type="button" id="reset-session-btn" class="btn btn-secondary btn-sm">
+              新建評估
+            </button>
+          </div>
+
+          <div id="offline-banner" class="offline-banner" hidden>
+            <strong>離線模式（未使用 AI）：</strong>系統未連線外部語言模型，僅依確定性規則進行風險、會簽與效益計算。請透過下方題目逐題作答。
+          </div>
+
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+          <!-- 當前結構化追問區 -->
+          <div id="question-box" class="question-box" hidden>
+            <div class="question-header">
+              <span class="question-tag">待確認項目</span>
+              <span id="question-field-label" class="question-field-name"></span>
+            </div>
+            <p id="question-text" class="question-text"></p>
+            <p id="question-hint" class="question-hint" hidden></p>
+            <form id="answer-form" class="answer-form">
+              <div id="answer-input-area" class="answer-input-area"></div>
+              <div id="answer-error" class="inline-error" role="alert" hidden></div>
+              <div class="form-actions">
+                <button type="submit" id="answer-submit-btn" class="btn btn-primary">送出回答</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 全部填完提示 -->
+          <div id="completed-box" class="completed-box" hidden>
+            <p class="completed-text">9 項必填欄位均已完成，您現在可以產生一頁式主管摘要。</p>
+          </div>
+
+          <!-- AI 自由描述區（僅 llm 模式啟用） -->
+          <div id="free-message-box" class="free-message-box" hidden>
+            <label for="free-message-input" class="form-label">自由補充說明（由 AI 自動抽取尚未填寫的欄位）</label>
+            <form id="free-message-form" class="free-message-form">
+              <textarea
+                id="free-message-input"
+                class="form-control"
+                rows="2"
+                placeholder="例如：這是營運支援部提出的，每月約 400 件，每件約 15 分鐘，預計可省 30%..."
+              ></textarea>
+              <div id="message-error" class="inline-error" role="alert" hidden></div>
+              <div class="form-actions">
+                <button type="submit" id="message-submit-btn" class="btn btn-secondary">送出補充說明</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="chat-footer">
+            <button type="button" id="generate-report-btn" class="btn btn-primary">
+              產生一頁式主管摘要
+            </button>
+            <span id="report-error" class="inline-error" role="alert" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：即時評估卡（視覺化儀表） -->
+      <aside class="right-column" aria-label="即時評估卡">
+        <div class="card eval-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">即時評估卡</h2>
+              <p class="card-hint">隨填答即時更新結論、風險、效益、資料流與會簽路徑</p>
+            </div>
+            <span id="eval-mode-tag" class="badge badge-neutral">待建立</span>
+          </div>
+
+          <div id="eval-empty" class="empty-state">
+            建立需求評估後，右側將即時以圖表呈現：象限結論、風險三段量表、優先順序矩陣、資料流向圖、工時對比長條、五部門會簽流程與合規檢查卡片。
+          </div>
+
+          <div id="eval-content" class="eval-content" hidden>
+            <!-- 7b. 填答完成度進度條（9 欄） -->
+            <div id="eval-progress" class="viz-panel viz-panel-compact"></div>
+
+            <!-- 1. 結論橫幅 -->
+            <div id="eval-verdict" class="verdict-slot"></div>
+
+            <!-- 2. 風險等級三段量表 + 規則小標籤 -->
+            <section class="viz-panel" aria-label="風險等級量表">
+              <div class="viz-panel-head">
+                <h3 class="section-title">風險等級與觸發規則</h3>
+                <span id="eval-risk-badge" class="status-pill status-neutral">待確認</span>
+              </div>
+              <div id="eval-risk-gauge"></div>
+            </section>
+
+            <!-- 3. 優先順序矩陣 -->
+            <section class="viz-panel" aria-label="優先順序矩陣">
+              <div class="viz-panel-head">
+                <h3 class="section-title">優先順序矩陣</h3>
+                <span class="viz-subhint">風險 × 每月節省效益（門檻 30 小時／月）</span>
+              </div>
+              <div id="eval-matrix" class="svg-host"></div>
+            </section>
+
+            <!-- 5. 工時對比長條 + 節省大數字 -->
+            <section class="viz-panel" aria-label="預估工時與效益對比">
+              <div class="viz-panel-head">
+                <h3 class="section-title">預估效益與工時對比</h3>
+                <span class="viz-subhint">導入前 vs 導入後</span>
+              </div>
+              <div id="eval-hours"></div>
+            </section>
+
+            <!-- 4. 資料流向圖 -->
+            <section class="viz-panel" aria-label="資料流向圖">
+              <div class="viz-panel-head">
+                <h3 class="section-title">資料流向與控管節點</h3>
+                <span class="viz-subhint">資料 → AI 模型 → 人工覆核 → 產出</span>
+              </div>
+              <div id="eval-dataflow" class="svg-host"></div>
+            </section>
+
+            <!-- 6. 會簽部門流程 -->
+            <section class="viz-panel" aria-label="會簽部門流程">
+              <div class="viz-panel-head">
+                <h3 class="section-title">跨部門會簽流程</h3>
+                <span id="eval-dept-count" class="viz-subhint"></span>
+              </div>
+              <div id="eval-departments"></div>
+            </section>
+
+            <!-- 7a. 合規與安全檢查清單卡片 -->
+            <section class="viz-panel" aria-label="合規與安全檢查清單">
+              <div class="viz-panel-head">
+                <h3 class="section-title">合規與安全檢查清單</h3>
+                <span id="eval-checklist-count" class="viz-subhint"></span>
+              </div>
+              <div id="eval-checklist" class="checklist-grid"></div>
+            </section>
+
+            <!-- 8. 可收合文字明細 -->
+            <details class="details-panel" id="eval-details-panel">
+              <summary class="details-summary">
+                <span>檢視文字明細（已收集事實、完整規則說明）</span>
+                <span class="details-chevron" aria-hidden="true">展開</span>
+              </summary>
+              <div class="details-body">
+                <div class="details-block">
+                  <h4 class="details-subtitle">已觸發規則與阻擋明細</h4>
+                  <ul id="eval-rules-detail" class="detail-list"></ul>
+                </div>
+                <div class="details-block">
+                  <h4 class="details-subtitle">已收集事實（9 項必填欄位）</h4>
+                  <dl id="eval-facts-dl" class="facts-dl"></dl>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 獨立區塊：內規問答（K6） -->
+    <section id="policy-qa-section" class="card policy-qa-card no-print" aria-label="內規問答">
+      <header class="card-header">
+        <div class="header-title-wrap">
+          <h2 class="card-title">內規問答</h2>
+          <p class="card-hint">無需建立評估即可查詢示範內規條文（P01–P10）與引用出處</p>
+        </div>
+        <span class="badge badge-neutral">虛構內規・關鍵字檢索</span>
+      </header>
+
+      <div class="example-bar policy-example-bar" aria-label="內規問答範例問題">
+        <span class="example-label">範例問題：</span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm policy-example-btn"
+          data-policy-example="聯徵資料可以送到外部雲端模型嗎？"
+        >
+          聯徵資料可以送到外部雲端模型嗎？
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm policy-example-btn"
+          data-policy-example="什麼情況需要資安單位會簽？"
+        >
+          什麼情況需要資安單位會簽？
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm policy-example-btn"
+          data-policy-example="AI 起草的內容需要人員覆核嗎？"
+        >
+          AI 起草的內容需要人員覆核嗎？
+        </button>
+      </div>
+
+      <form id="policy-qa-form" class="policy-qa-form">
+        <label for="policy-qa-input" class="form-label">輸入內規問題（1 至 500 字）</label>
+        <div class="policy-qa-input-row">
+          <input
+            type="text"
+            id="policy-qa-input"
+            name="question"
+            class="form-control"
+            placeholder="例如：個人資料使用前要做什麼處理？"
+            maxlength="500"
+            required
+          >
+          <button type="submit" id="policy-qa-submit-btn" class="btn btn-primary">查詢內規</button>
+        </div>
+        <div id="policy-qa-error" class="inline-error" role="alert" hidden></div>
+      </form>
+
+      <div id="policy-qa-result" class="policy-qa-result" aria-live="polite" hidden>
+        <div class="policy-qa-result-head">
+          <h3 class="section-title">查詢結果</h3>
+          <span id="policy-qa-source-badge" class="badge badge-neutral"></span>
+        </div>
+
+        <div id="policy-qa-warnings-box" class="alert-box alert-warning" hidden>
+          <h4 class="alert-title">查詢提醒</h4>
+          <ul id="policy-qa-warnings-list" class="detail-list"></ul>
+        </div>
+
+        <div id="policy-qa-answer" class="policy-qa-answer-box"></div>
+
+        <div id="policy-qa-citations-wrap" class="policy-qa-citations-wrap" hidden>
+          <h4 class="details-subtitle">引用條文</h4>
+          <ul id="policy-qa-citations" class="policy-citation-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 一頁式主管摘要（桌面一屏重點 + A4 列印首頁重點） -->
+    <section id="report-section" class="card report-card" aria-label="一頁式主管摘要" hidden>
+      <div class="report-toolbar no-print">
+        <div class="report-toolbar-title-group">
+          <h2 class="card-title">一頁式主管摘要</h2>
+          <span class="card-hint">主管決策總覽：能不能做、風險多高、省多少、誰要簽、下一步</span>
+        </div>
+        <div class="report-toolbar-actions">
+          <button type="button" id="print-report-btn" class="btn btn-primary btn-sm">
+            列印 / 另存 PDF
+          </button>
+          <button type="button" id="close-report-btn" class="btn btn-secondary btn-sm">
+            收合摘要
+          </button>
+        </div>
+      </div>
+
+      <div id="report-body" class="report-body">
+        <!-- 報告頁首 -->
+        <header class="report-header">
+          <div class="report-title-wrap">
+            <h2 id="report-title" class="report-main-title"></h2>
+            <p id="report-meta" class="report-meta"></p>
+          </div>
+          <div class="report-badges-wrap">
+            <span id="report-source-badge" class="badge badge-neutral"></span>
+          </div>
+        </header>
+
+        <p class="report-disclaimer">
+          示範聲明：本摘要之風險分級、阻擋條件、會簽部門與效益門檻（30 小時／月）皆為示範假設，僅供初評參考。
+        </p>
+
+        <!-- 系統警告（若有） -->
+        <div id="report-warnings-box" class="alert-box alert-warning" hidden>
+          <h3 class="alert-title">摘要檢查與系統提醒</h3>
+          <ul id="report-warnings-list" class="detail-list"></ul>
+        </div>
+
+        <!-- 1. 結論橫幅 -->
+        <div id="report-verdict" class="verdict-slot"></div>
+
+        <!-- 核心視覺儀表區（桌面與列印兩欄緊湊並排） -->
+        <div class="report-viz-grid">
+          <!-- 左上：風險三段量表 + 優先順序矩陣 -->
+          <div class="viz-panel report-panel">
+            <div class="viz-panel-head">
+              <h3 class="section-title">風險分級與優先順序矩陣</h3>
+              <span id="report-risk-badge" class="status-pill status-neutral">待確認</span>
+            </div>
+            <div id="report-risk-gauge" class="compact-gap"></div>
+            <div id="report-matrix" class="svg-host"></div>
+          </div>
+
+          <!-- 右上：工時對比長條 + 每月／每年節省 -->
+          <div class="viz-panel report-panel">
+            <div class="viz-panel-head">
+              <h3 class="section-title">預估工時對比與節省效益</h3>
+              <span class="viz-subhint">導入前 vs 導入後</span>
+            </div>
+            <div id="report-hours"></div>
+          </div>
+
+          <!-- 左下：資料流向圖 -->
+          <div class="viz-panel report-panel">
+            <div class="viz-panel-head">
+              <h3 class="section-title">資料流向與控管節點</h3>
+              <span class="viz-subhint">資料 → 模型 → 覆核 → 產出</span>
+            </div>
+            <div id="report-dataflow" class="svg-host"></div>
+          </div>
+
+          <!-- 右下：會簽部門流程 + 填答完成度 -->
+          <div class="viz-panel report-panel report-panel-stack">
+            <div>
+              <div class="viz-panel-head">
+                <h3 class="section-title">跨部門會簽流程</h3>
+                <span id="report-dept-count" class="viz-subhint"></span>
+              </div>
+              <div id="report-departments"></div>
+            </div>
+            <div class="panel-divider"></div>
+            <div id="report-progress"></div>
+          </div>
+        </div>
+
+        <!-- 7a. 檢查清單卡片 -->
+        <section class="viz-panel report-panel" aria-label="合規與安全檢查清單">
+          <div class="viz-panel-head">
+            <h3 class="section-title">合規與安全檢查清單（落實控管項）</h3>
+            <span id="report-checklist-count" class="viz-subhint"></span>
+          </div>
+          <div id="report-checklist" class="checklist-grid checklist-grid-report"></div>
+        </section>
+
+        <!-- 8a. AI / 範本摘要（分三段加小標） -->
+        <section class="viz-panel report-panel" aria-label="主管摘要說明">
+          <div class="viz-panel-head">
+            <h3 class="section-title">方案摘要說明</h3>
+            <span id="report-narrative-hint" class="viz-subhint"></span>
+          </div>
+          <div id="report-narrative" class="narrative-grid"></div>
+        </section>
+
+        <!-- 8b. 可收合文字明細（事實與規則說明） -->
+        <details class="details-panel report-details-panel" id="report-details-panel">
+          <summary class="details-summary">
+            <span>檢視完整文字明細（需求事實、風險規則與阻擋說明）</span>
+            <span class="details-chevron" aria-hidden="true">展開</span>
+          </summary>
+          <div class="details-body details-body-two-col">
+            <div class="details-block">
+              <h4 class="details-subtitle">需求事實明細</h4>
+              <dl id="report-facts-dl" class="facts-dl"></dl>
+            </div>
+            <div class="details-block">
+              <h4 class="details-subtitle">風險規則、阻擋與效益算式明細</h4>
+              <ul id="report-rules-detail" class="detail-list"></ul>
+              <p id="report-benefit-formula" class="formula-text"></p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script src="rules.js"></script>
+  <script src="session.js"></script>
+  <script src="retrieval.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="demo-shim.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

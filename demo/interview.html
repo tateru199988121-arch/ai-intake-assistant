@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訪談紀錄轉優先順序 — AI 需求評估助理</title>
+  <link rel="stylesheet" href="interview.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-meta">
+        <span class="kicker">虛構訪談示範・規則排序</span>
+        <a href="index.html" class="nav-link">返回單案評估</a>
+      </div>
+      <h1 class="page-title">訪談紀錄 → 導入優先順序</h1>
+      <p class="page-lead">
+        由 AI 從訪談逐字稿抽取痛點與事實並附上原句佐證，再由固定規則完成風險分級、會簽判斷與導入排序；未提及或無法核對原句的欄位一律留空。
+      </p>
+    </div>
+  </header>
+
+  <main class="editorial-main">
+    <section class="input-section" aria-label="訪談內容輸入">
+      <div class="section-head">
+        <h2 class="section-title">訪談全文</h2>
+        <p class="section-note">
+          僅限示範與虛構訪談內容，請勿貼入真實客戶姓名、身分證字號、手機或機密資訊。系統送出 AI 前會自動遮罩常見個資。
+        </p>
+      </div>
+
+      <form id="interview-form" class="transcript-form">
+        <label for="interview-transcript" class="field-label">訪談逐字稿（1 至 6,000 字）</label>
+        <textarea
+          id="interview-transcript"
+          name="transcript"
+          class="transcript-input"
+          rows="10"
+          maxlength="6000"
+          placeholder="請貼上訪談紀錄，或點選下方「看範例結果」檢視內建虛構訪談與人工整理範例。"
+        ></textarea>
+
+        <div class="action-bar">
+          <button type="submit" id="interview-analyze-btn" class="btn-primary">用 AI 分析</button>
+          <button type="button" id="interview-sample-btn" class="btn-secondary">看範例結果</button>
+        </div>
+      </form>
+
+      <p id="interview-status" class="status-line" role="status" aria-live="polite" hidden></p>
+      <p id="interview-error" class="error-line" role="alert" hidden></p>
+    </section>
+
+    <section id="interview-result" class="result-section" aria-label="優先順序評估結果" hidden>
+      <div class="section-head">
+        <h2 class="section-title">風險 × 效益矩陣</h2>
+        <p class="section-note">
+          橫軸為風險等級，縱軸為預估月省時數（30 小時為優先試點門檻）。資料不足者不落點，列於下方補問清單。
+        </p>
+      </div>
+
+      <div id="interview-warnings" class="warnings-box" hidden></div>
+
+      <div class="matrix-block">
+        <div id="interview-matrix" class="matrix-frame" aria-label="風險與效益分佈圖"></div>
+        <div class="matrix-legend" aria-label="矩陣圖例">
+          <span class="legend-item">
+            <span class="legend-dot legend-dot-normal" aria-hidden="true"></span>
+            <span>黑色圓點：一般項目（依點位象限判讀）</span>
+          </span>
+          <span class="legend-item legend-item-blocked">
+            <span class="legend-dot legend-dot-blocked" aria-hidden="true"></span>
+            <span>紅色虛線點：有阻擋、需調整方案（不照點位象限判讀）</span>
+          </span>
+        </div>
+        <p id="interview-unplotted" class="matrix-footnote" hidden></p>
+      </div>
+
+      <div class="section-head list-head">
+        <h2 class="section-title">優先順序清單</h2>
+        <p class="section-note">
+          依「優先試點 → 小型快贏 → 審慎規劃 → 暫緩 → 需調整方案 → 資訊不足」排序；同象限以月省時數高者優先。
+        </p>
+      </div>
+
+      <ol id="interview-candidates" class="candidate-list"></ol>
+    </section>
+  </main>
+
+  <footer class="editorial-footer">
+    <p>本頁所有風險門檻、會簽部門與效益算式皆為示範假設，非特定銀行政策。</p>
+  </footer>
+
+  <script src="rules.js"></script>
+  <script src="session.js"></script>
+  <script src="retrieval.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="demo-shim.js"></script>
+  <script src="interview.js" defer></script>
+</body>
+</html>

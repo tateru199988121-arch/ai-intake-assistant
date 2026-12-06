@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系統與導入規劃規格書 — AI 需求評估助理</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f6f7f9;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    .topbar {
+      background: #14263c;
+      color: #f8fafc;
+      padding: 10px 20px;
+      font-size: 13px;
+    }
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar a {
+      color: #e2e8f0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+    }
+    .doc {
+      max-width: 960px;
+      margin: 24px auto 48px;
+      padding: 28px 32px;
+      background: #ffffff;
+      border: 1px solid #d5dde7;
+      border-radius: 8px;
+    }
+    h1 { font-size: 26px; line-height: 1.3; margin: 0 0 18px; color: #14263c; }
+    h2 { font-size: 20px; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #d5dde7; color: #14263c; }
+    h3 { font-size: 16.5px; margin: 20px 0 8px; color: #1b4f72; }
+    h4 { font-size: 15px; margin: 16px 0 6px; color: #334155; }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+    hr { border: 0; border-top: 1px solid #d5dde7; margin: 24px 0; }
+    blockquote {
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      background: #fffbeb;
+      border-left: 4px solid #d97706;
+      color: #78350f;
+    }
+    blockquote p:last-child, blockquote ul:last-child { margin-bottom: 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    pre {
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 6px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: 13px;
+    }
+    .table-wrap { overflow-x: auto; margin: 0 0 16px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eef5fb;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    @media (max-width: 600px) {
+      .doc { margin: 12px; padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar" aria-label="文件導覽">
+    <div class="topbar-inner">
+      <span>AI 需求評估助理｜系統與導入規劃規格書</span>
+      <span>
+        <a href="index.html">返回展示首頁</a> ・
+        <a href="demo/index.html">開啟單案評估</a> ・
+        <a href="slides.html">檢視簡報</a>
+      </span>
+    </div>
+  </nav>
+  <main class="doc">
+<h1>AI 需求評估助理｜系統與導入規劃規格書</h1>
+<blockquote>
+<p><strong>文件狀態與前提聲明</strong></p>
+<ul><li>本文件為法金數位轉型前期評估工具之原型規格與落地規劃，所有<strong>痛點、效益試算、門檻（如每月 30 小時）皆為示範假設</strong>，<strong>尚未進行正式使用者訪談、尚未上線、亦尚未完成法遵／資安／風險管理之正式審查</strong>。</li><li>文件內涉及法規、資料跨境傳輸、聯徵資料使用與個資處理之處，均列為<strong>需合規確認</strong>項目，不代表已符合任何內外規範。</li><li>本原型僅供本機單人展示與流程對齊之用，示範案例、內規與訪談紀錄均為虛構資料，未訪談過任何真人。</li></ul>
+</blockquote>
+<hr>
+<h2>一、摘要</h2>
+<pre><code class="language-mermaid">flowchart LR
+    A["法金業務 AI 提案&lt;br/&gt;(假設：來源多元、描述不一)"] --&gt; B["結構化追問&lt;br/&gt;9 項必填事實 M1"]
+    B --&gt; C["確定性規則引擎&lt;br/&gt;風險 R / 阻擋 B1 / 會簽 D / 效益 E / 象限 Q"]
+    C --&gt; D["可視化評估卡與&lt;br/&gt;一頁式主管摘要"]
+    B -. "自然語言輔助 (可選)" .-&gt; E["LLM 層&lt;br/&gt;僅抽取事實與撰寫文字"]
+    E -. "P1/P2 遮罩 + N1/N2 查核" .-&gt; D</code></pre>
+<div class="table-wrap"><table><thead><tr><th>構面</th><th>說明</th></tr></thead><tbody><tr><td><strong>目標問題（假設）</strong></td><td>業務單位提出許多 AI 應用構想，但前期評估仰賴人工訪談與散落文件，標準不一，且常於後期才發現資料合規或系統整合風險（<strong>假設，待訪談確認</strong>）。</td></tr><tr><td><strong>核心解法</strong></td><td>建立「AI 需求評估助理」：以<strong>確定性程式規則</strong>判定風險等級、阻擋條件、會簽部門、檢查清單與估算效益；<strong>LLM 僅負責自然語言抽取與文字摘要</strong>，且缺漏資料即明示「資訊不足」，不臆測、不硬判低風險。</td></tr><tr><td><strong>對應規劃職能</strong></td><td>銜接「訪談痛點 → 數位轉型目標定義 → LLM/Agent 場景規格與防線設計 → 跨部門（業務／資訊／資安／合規）落地協調 → 管理層成效簡報」完整生命週期。</td></tr><tr><td><strong>現行版本定位</strong></td><td>本機單人示範原型（支援「離線純規則」與「AI 輔助」雙模式），已完成核心規則、個資遮罩、數字查核、單案評估網頁與下方小型「內規問答」（10 條虛構內規關鍵字檢索）、新頁 <code>/interview.html</code>「訪談優先排序」（貼虛構訪談 → AI 抽痛點、場景與事實 → 程式查核原句與數字 → 沿用規則排序、矩陣與補問，並附人工整理範例）、本機伺服器與自動化測試；尚未進入正式環境。</td></tr></tbody></table></div>
+<hr>
+<h2>二、痛點假設與訪談計畫</h2>
+<blockquote>
+<p><strong>重要標示</strong>：下列痛點與量化想像皆為<strong>待驗證假設</strong>，尚未執行實際訪談；正式規劃須先完成第一階段訪談，依實證結果修訂規則與門檻。</p>
+</blockquote>
+<pre><code class="language-mermaid">flowchart TD
+    H1["假設痛點 1：提案描述發散&lt;br/&gt;缺少案件量、耗時與資料敏感度"] --&gt; G1["轉型目標 1：標準化收案欄位&lt;br/&gt;9 項核心事實一次對齊"]
+    H2["假設痛點 2：風險與會簽晚發現&lt;br/&gt;做到一半才發現涉及敏感資料"] --&gt; G2["轉型目標 2：前期規則預警&lt;br/&gt;收案當下標示高風險、阻擋與會簽清單"]
+    H3["假設痛點 3：優先序難排定&lt;br/&gt;管理層難以橫向比較多案效益與風險"] --&gt; G3["轉型目標 3：一頁式決策視圖&lt;br/&gt;固定算式＋四象限視覺化呈現"]</code></pre>
+<h3>訪談對象與各 5 題訪談大綱</h3>
+<div class="table-wrap"><table><thead><tr><th>訪談對象</th><th>訪談目的</th><th>訪談題綱（每類 5 題）</th></tr></thead><tbody><tr><td><strong>1. 法金業務／徵審人員</strong><br>（第一線需求提案方）</td><td>驗證作業瓶頸、資料取得現況與對 AI 輔助的接受度</td><td>1. 目前日常案件處理中，哪一段文書或資料彙整最耗時、最容易重複作業？<br>2. 過去提出系統改善或 AI 點子時，準備評估資料最困難的是哪一項（件數、工時或資料範圍）？<br>3. 作業過程中常接觸哪些敏感資料（如客戶個資、聯徵資料、財報）？哪些絕對不能離開既有系統？<br>4. 若 AI 先產出摘要或初審草稿，您最在意的覆核負擔或錯誤類型是什麼？<br>5. 什麼程度的介面簡便度或填寫時間，會讓您願意在提案初期使用評估工具？</td></tr><tr><td><strong>2. 數位規劃人員</strong><br>（需求收斂與評估窗口）</td><td>校準評估標準、收斂瓶頸與向管理層簡報的資訊落差</td><td>1. 目前每季收到多少件數位／AI 提案？平均每案從初談到排入開發前需來回溝通幾次？<br>2. 評估案件優先順序時，實務上最常依據哪些量化與質化條件（示範假設 30 小時／月是否合宜）？<br>3. 哪一類資訊最常在提案初期漏填，導致後續需要反覆追問業務單位？<br>4. 向管理層彙報 AI 提案組合時，主管最常追問的 3 個問題是什麼？<br>5. 若有標準化一頁摘要，哪些欄位或圖表最能協助跨部門在會議中快速拍板？</td></tr><tr><td><strong>3. 資訊／IT 架構與工程團隊</strong></td><td>盤點系統串接成本、模型部署環境與資安邊界</td><td>1. 現行內部模型環境與外部雲端模型的可行方案各有哪些？部署與維運門檻為何？<br>2. 需求涉及「與既有核心／徵審系統整合」時，主要技術瓶頸與預估前置作業為何？<br>3. 系統若從本機原型轉為內網正式服務，在單一登入、權限分級與稽核紀錄上需對接哪些既有元件？<br>4. 對於 LLM 回應不穩定、逾時或格式錯誤，工程端期望的降級與監控機制為何？<br>5. 本工具之規則參數（門檻、欄位、代號）是否需設計為可組態化，以利後續維運？</td></tr><tr><td><strong>4. 資安／法遵／風險管理</strong><br>（治理與審查單位）</td><td>確認阻擋紅線、會簽觸發條件與合規審查要求（<strong>需合規確認</strong>）</td><td>1. 現行內規對於個人資料、營業秘密與聯徵資料用於 AI 模型（含內部／外部）有哪些禁止或限制條件？（<strong>需合規確認</strong>）<br>2. 原型設定之高風險條件（H1–H4）與阻擋規則（B1）是否遺漏關鍵紅線，或有過度嚴格之處？<br>3. 哪些情境必須強制進入貴單位會簽？現行審核平均前置時間與必備佐證文件為何？<br>4. 針對 AI 輸出之人工覆核（C3）與稽核軌跡（C4），保留範圍與年限應如何訂定？（<strong>需合規確認</strong>）<br>5. 若第一階段僅以去識別或虛構資料進行沙盒試點，需完成哪些前置審查程序？（<strong>需合規確認</strong>）</td></tr></tbody></table></div>
+<hr>
+<h2>三、現行 vs 導入後流程</h2>
+<blockquote>
+<p>下圖「現行流程」為<strong>待驗證假設</strong>，「導入後流程」為本工具規劃之目標流程。</p>
+</blockquote>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph Current["現行流程（假設，待訪談驗證）"]
+        direction LR
+        C1["業務提出 AI 構想&lt;br/&gt;(口頭／簡報／信件)"] --&gt; C2["規劃人員人工追問&lt;br/&gt;(反覆來回、口徑不一)"]
+        C2 --&gt; C3["人工粗估效益與風險&lt;br/&gt;(易漏看敏感資料或整合成本)"]
+        C3 --&gt; C4["送會簽或開發後&lt;br/&gt;發現合規／資安紅線"]
+        C4 --&gt; C5["退件重談或返工"]
+    end
+
+    subgraph Target["導入後流程（目標狀態）"]
+        direction LR
+        T1["業務／規劃輸入標題與痛點"] --&gt; T2["系統依序追問 9 項事實&lt;br/&gt;(支援表單或 LLM 輔助抽取)"]
+        T2 --&gt; T3["確定性規則即時判定&lt;br/&gt;風險 R / 阻擋 B1 / 會簽 D / 效益 E"]
+        T3 --&gt; T4{"是否觸發 B1 阻擋？"}
+        T4 -- "是" --&gt; T5["標示「需調整方案」&lt;br/&gt;產出調整後流程與全會簽清單"]
+        T4 -- "否" --&gt; T6["依象限 Q 分級&lt;br/&gt;產出一頁式主管摘要與檢查清單"]
+        T5 --&gt; T7["跨部門聚焦方案調整&lt;br/&gt;與正式審查（需合規確認）"]
+        T6 --&gt; T7
+    end</code></pre>
+<p><strong>流程差異重點</strong>：</p>
+<ol><li><strong>問題前置暴露</strong>：過去於後期才發現的「聯徵資料送外部模型」或「漏列會簽部門」，改於提案收斂當下即由規則引擎標示。</li><li><strong>評估口徑一致</strong>：所有案件共用同一組必填欄位、風險條件與效益算式，減少因承辦人員經驗不同造成的落差。</li><li><strong>缺資料不硬判</strong>：資訊未齊全前一律標示「資訊不足／待確認」，避免在缺乏依據下誤判為低風險或高優先。</li></ol>
+<hr>
+<h2>四、使用者與角色</h2>
+<blockquote>
+<p>以下使用者情境為<strong>假想角色設計</strong>；目前原型為本機單人示範，<strong>尚未實作登入驗證與角色分權</strong>。</p>
+</blockquote>
+<div class="table-wrap"><table><thead><tr><th>角色</th><th>主要使用情境</th><th>在系統中的動作（規劃）</th><th>關注重點</th></tr></thead><tbody><tr><td><strong>提案業務單位（法金／徵審）</strong></td><td>提出 AI 改善構想、填寫作業量與資料類型</td><td>建立需求、回答追問問題或以自然語言補充、檢視調整建議</td><td>填寫負擔低、早知道是否可行</td></tr><tr><td><strong>數位規劃人員</strong></td><td>收斂全行／事業群法金提案、協調跨部門、向主管報告</td><td>引導填報、檢視規則判定與缺漏、列印一頁式主管摘要</td><td>評估一致、風險透明、利於排程</td></tr><tr><td><strong>會簽審查單位（資訊／資安／法遵／風管）</strong></td><td>依觸發條件介入預審與正式審查</td><td>檢視觸發規則代號（H1–H4、M1–M3、B1）與檢查清單（C1–C6）</td><td>紅線不可漏、責任邊界明確</td></tr><tr><td><strong>管理層</strong></td><td>決定資源配置、試點順序與停損</td><td>審閱一頁式摘要、效益估算與風險象限分布</td><td>一目瞭然、數字有據、風險可控</td></tr><tr><td><strong>工程開發團隊</strong></td><td>維護規則引擎、模型介接與系統整合</td><td>維護規格對齊、自動化測試、上線部署與穩定度</td><td>邊界清晰、可測試、易維運</td></tr></tbody></table></div>
+<hr>
+<h2>五、功能與規則規格</h2>
+<h3>5.1 事實欄位（Facts）與缺漏順序（M1）</h3>
+<p>建立工作階段時須提供 <code>title</code>（需求標題）與 <code>pain</code>（痛點說明）。以下 <strong>9 個必填欄位</strong>的追問與缺漏回傳順序（<strong>M1</strong> <code>missing_fields</code>）固定如下，值為 <code>None</code> 代表尚未確認：</p>
+<div class="table-wrap"><table><thead><tr><th>順序</th><th>欄位名</th><th>型別與合法範圍</th><th>互動輸入型態（A5）</th></tr></thead><tbody><tr><td>1</td><td><code>department</code></td><td><code>str</code>（提案部門）</td><td><code>text</code></td></tr><tr><td>2</td><td><code>monthly_cases</code></td><td><code>int &gt;= 0</code>（每月案件數，不接受 <code>bool</code>）</td><td><code>number</code></td></tr><tr><td>3</td><td><code>minutes_per_case</code></td><td><code>float &gt;= 0</code>（每件分鐘數，有限數值）</td><td><code>number</code></td></tr><tr><td>4</td><td><code>expected_saving_ratio</code></td><td><code>float</code> 介於 <code>0..1</code>（預期節省比例，如 <code>0.3</code>）</td><td><code>number</code></td></tr><tr><td>5</td><td><code>data_types</code></td><td>非空陣列，元素限 <code>public</code> / <code>internal</code> / <code>personal</code> / <code>credit_bureau</code> / <code>trade_secret</code></td><td><code>multi</code></td></tr><tr><td>6</td><td><code>external_model</code></td><td><code>bool</code>（資料是否送外部雲端模型）</td><td><code>bool</code></td></tr><tr><td>7</td><td><code>ai_action</code></td><td><code>&quot;suggest&quot;</code> / <code>&quot;draft&quot;</code> / <code>&quot;execute&quot;</code></td><td><code>choice</code></td></tr><tr><td>8</td><td><code>customer_facing</code></td><td><code>bool</code>（輸出是否直接面向外部客戶）</td><td><code>bool</code></td></tr><tr><td>9</td><td><code>system_integration</code></td><td><code>bool</code>（是否需與既有內部系統整合）</td><td><code>bool</code></td></tr></tbody></table></div>
+<h3>5.2 確定性規則總表（<code>core/rules.py</code>：R / D / B1 / C / E / Q）</h3>
+<blockquote>
+<p>下列風險條件、會簽觸發與象限門檻（每月 30 小時）皆為<strong>示範假設</strong>，正式採用前須經訪談與合規確認。</p>
+</blockquote>
+<div class="table-wrap"><table><thead><tr><th>代號</th><th>規則模組</th><th>判定邏輯</th></tr></thead><tbody><tr><td><strong>R</strong></td><td><strong>風險判定</strong></td><td>1. <strong>高風險 <code>high</code></strong>：符合任一即成立 — <strong>H1</strong> 含 <code>credit_bureau</code>；<strong>H2</strong> 含 <code>personal</code> 且 <code>external_model=True</code>；<strong>H3</strong> <code>ai_action=&quot;execute&quot;</code>；<strong>H4</strong> <code>customer_facing=True</code>。<br>2. <strong>待確認 <code>unknown</code></strong>：無高風險成立，但五個風險欄位（<code>data_types</code>、<code>external_model</code>、<code>ai_action</code>、<code>customer_facing</code>、<code>system_integration</code>）任一為 <code>None</code>（絕不誤判為低風險）。<br>3. <strong>中風險 <code>medium</code></strong>：五欄位齊全且符合任一 — <strong>M1</strong> 含 <code>internal</code>/<code>personal</code>/<code>trade_secret</code>；<strong>M2</strong> <code>external_model=True</code>；<strong>M3</strong> <code>system_integration=True</code>。<br>4. <strong>低風險 <code>low</code></strong>：以上皆不成立。回傳 <code>(level, rules)</code>，規則清單順序固定為 <code>H1..H4, M1..M3</code>。</td></tr><tr><td><strong>D</strong></td><td><strong>會簽部門</strong></td><td>固定順序輸出：<code>業務</code>、<code>資訊</code>（一律）→ <code>資安</code>（<code>external_model</code> 或 <code>system_integration</code> 為真，或含 <code>personal</code>/<code>credit_bureau</code>/<code>trade_secret</code>）→ <code>法遵</code>（含 <code>personal</code>/<code>credit_bureau</code> 或 <code>customer_facing</code> 為真）→ <code>風險管理</code>（<code>level=&quot;high&quot;</code>）。</td></tr><tr><td><strong>B1</strong></td><td><strong>阻擋規則</strong></td><td><code>data_types</code> 含 <code>credit_bureau</code> <strong>且</strong> <code>external_model=True</code> → 回傳 <code>[&quot;B1&quot;]</code>（阻擋：聯徵資料不送外部模型，需調整方案）。</td></tr><tr><td><strong>C</strong></td><td><strong>檢查清單</strong></td><td>固定順序 <code>C1..C6</code>：<strong>C1</strong> 去識別化（含 <code>personal</code>）；<strong>C2</strong> 聯徵資料使用限制確認（含 <code>credit_bureau</code>）；<strong>C3</strong> 人工覆核（<code>ai_action</code> 為 <code>draft</code>/<code>execute</code> 或 <code>customer_facing=True</code>）；<strong>C4</strong> 稽核紀錄（一律）；<strong>C5</strong> 供應商資料保存條款（<code>external_model=True</code>）；<strong>C6</strong> 權限控管（<code>system_integration=True</code> 或含 <code>personal</code>）。</td></tr><tr><td><strong>E</strong></td><td><strong>效益估算</strong></td><td><code>monthly_hours = monthly_cases × minutes_per_case × expected_saving_ratio ÷ 60</code>；<code>annual_hours = monthly_hours × 12</code>。任一輸入為 <code>None</code> 則兩者皆回傳 <code>None</code>；負數或比例超出 <code>0..1</code> 拋出 <code>ValueError</code>。</td></tr><tr><td><strong>Q</strong></td><td><strong>象限分類</strong></td><td><strong>優先序 1</strong>：有 <strong>B1</strong> 阻擋 → 一律判定「<strong>需調整方案</strong>」（高於所有條件）。<br><strong>優先序 2</strong>：<code>monthly_hours</code> 為 <code>None</code> 或 <code>risk_level=&quot;unknown&quot;</code> →「<strong>資訊不足</strong>」。<br><strong>優先序 3</strong>（假設門檻 <strong>30 小時／月</strong>）：<code>&gt;= 30h</code> 且 <code>high</code> →「<strong>審慎規劃</strong>」；<code>&gt;= 30h</code> 且非 <code>high</code> →「<strong>優先試點</strong>」；<code>&lt; 30h</code> 且 <code>low</code> →「<strong>小型快贏</strong>」；<code>&lt; 30h</code> 且非 <code>low</code> →「<strong>暫緩</strong>」。</td></tr></tbody></table></div>
+<h4>象限決策矩陣（示範假設門檻：30 小時／月）</h4>
+<div class="table-wrap"><table><thead><tr><th>效益 \ 風險</th><th>低風險 (<code>low</code>)</th><th>中風險 (<code>medium</code>)</th><th>高風險 (<code>high</code>)</th><th>待確認 (<code>unknown</code>)</th><th>觸發阻擋 (<code>B1</code>)</th></tr></thead><tbody><tr><td><strong>高效益 (<code>&gt;= 30h/月</code>)</strong></td><td>優先試點</td><td>優先試點</td><td>審慎規劃</td><td>資訊不足</td><td><strong>需調整方案（優先）</strong></td></tr><tr><td><strong>低效益 (<code>&lt; 30h/月</code>)</strong></td><td>小型快贏</td><td>暫緩</td><td>暫緩</td><td>資訊不足</td><td><strong>需調整方案（優先）</strong></td></tr><tr><td><strong>效益缺資料 (<code>None</code>)</strong></td><td>資訊不足</td><td>資訊不足</td><td>資訊不足</td><td>資訊不足</td><td><strong>需調整方案（優先）</strong></td></tr></tbody></table></div>
+<h4>虛構案例試算示範（對應簡報第 3 頁）</h4>
+<blockquote>
+<p><strong>示範輸入（虛構徵審案，假設數值）</strong>：每月 <code>200</code> 件、每件 <code>45</code> 分鐘、預期節省三成（<code>0.3</code>）；資料含「聯徵資料 + 個人資料」、送外部雲端模型（<code>external_model=True</code>）、AI 草擬初審意見（<code>draft</code>）、不面向客戶（<code>False</code>）、需系統整合（<code>True</code>）。</p>
+</blockquote>
+<ul><li><strong>效益試算（E）</strong>：現行月工時 <code>200 × 45 ÷ 60 = 150 小時</code> → 假設節省三成後為 <code>105 小時</code> → <strong>月省 <code>45</code> 小時、年省 <code>540</code> 小時</strong>。</li><li><strong>規則判定（R / B1 / D / C / Q）</strong>：觸發高風險 <strong>H1、H2</strong> 與中風險 <strong>M1、M2、M3</strong>，並觸發阻擋 <strong>B1</strong> → 即使月省 45 小時超過 30 小時假設門檻，象限仍強制判定「<strong>需調整方案</strong>」→ 觸發 <strong>5 部門全會簽</strong>（業務、資訊、資安、法遵、風險管理）與全套檢查清單（<strong>C1–C6</strong>）→ 摘要於「導入後流程」自動改寫為「先調整方案，聯徵資料不送外部模型」。</li></ul>
+<h3>5.3 保護、Agent 與網頁介面規格（P / N / A / W）</h3>
+<div class="table-wrap"><table><thead><tr><th>代號</th><th>模組</th><th>規格重點</th></tr></thead><tbody><tr><td><strong>P1 / P2</strong></td><td><code>core/redact.py</code></td><td><strong>P1</strong> 將台灣身分證號、手機（<code>09</code> 開頭 10 碼，可含 <code>-</code>）、Email 替換為 <code>[身分證]</code>、<code>[手機]</code>、<code>[Email]</code> 並計數；<strong>P2</strong> 送往 LLM 的所有使用者文字與事實文字欄位均須先執行遮罩。</td></tr><tr><td><strong>N1 / N2</strong></td><td><code>core/numbers.py</code></td><td><strong>N1</strong> 擷取 LLM 摘要內所有阿拉伯數字，比對是否在允許集合（事實數值、<code>monthly_hours</code>、<code>annual_hours</code>、<code>12</code>、<code>100 × expected_saving_ratio</code>）中，不符者列入 <code>warnings</code>；<strong>N2</strong> 排除行首條列編號（<code>1. </code>、<code>2、</code>、<code>3) </code>）與緊接英文字母之代號數字（<code>H1</code>、<code>C6</code>、<code>B1</code>），但仍檢查 <code>1.5 倍</code>、<code>3 天</code> 等實質數字。</td></tr><tr><td><strong>A1–A8</strong></td><td><code>agent/session.py</code></td><td><strong>A1</strong> <code>parse_facts</code> 嚴格檢查型別與範圍（<code>bool</code> 不可當 <code>int</code>、字串不自動轉布林、未知鍵拒收）；<strong>A2</strong> 支援 <code>offline</code>（未使用 AI）與 <code>llm</code> 雙模式；<strong>A3</strong> <code>answer</code> 不合法拋 <code>ValueError</code> 且不更動既有事實；<strong>A4</strong> <code>say</code> 僅於 <code>llm</code> 模式運作，先遮罩再抽取 JSON，<strong>只填目前為 <code>None</code> 的欄位</strong>，LLM 例外或非 JSON 不當掉且事實不變；<strong>A5</strong> <code>state()</code> 回傳事實、缺漏、下一題、評估結果與模式；<strong>A6</strong> <code>report()</code> 產生摘要並跑 N1/N2 查核，LLM 失敗自動退回範本並警示；<strong>A7 / A8</strong> 要求純文字（無 Markdown 符號），且有 <strong>B1</strong> 阻擋時無論 LLM 或離線範本皆須改寫為「聯徵資料不送外部模型」之調整後流程。</td></tr><tr><td><strong>W1 / W2</strong></td><td><code>web/server.py</code></td><td>僅使用標準庫 <code>http.server</code> 並只綁定 <code>127.0.0.1:8765</code>；提供 <code>POST /api/sessions</code>、<code>/answer</code>、<code>/message</code>、<code>GET /report</code>、<code>POST /api/ask</code>、<code>POST /api/interview</code> 與 <code>GET /api/interview/sample</code>。<strong>W1</strong> 僅接受本機同埠 <code>Host</code>（否則 <code>403</code>）；<strong>W2</strong> <code>POST</code> 強制 <code>Content-Type: application/json</code>（否則 <code>415</code>）且拒絕非本機同埠 <code>Origin</code>（<code>403</code>）；請求本體上限 <code>100KB</code>，靜態檔限 <code>web/static</code> 並阻擋路徑穿越；支援 390px 手機版面、一鍵帶入虛構範例與一頁式列印。</td></tr><tr><td><strong>L1–L3</strong></td><td><code>agent/llm.py</code>、<code>web/server.py</code></td><td><strong>L1</strong> 以標準庫 <code>urllib</code> 實作 OpenAI／Anthropic 協定介面，缺金鑰或模型即退回離線模式，金鑰不入例外訊息與日誌；<strong>L2</strong> 請求逾時 60 秒，遇 HTTP 429/500/502/503/504 或逾時等 2 秒後重試（最多重試 2 次），日誌僅記錄錯誤類別或狀態碼；<strong>L3</strong> 伺服器以逐工作階段鎖定處理請求，單一工作階段等候 LLM 時不阻塞其他工作階段。</td></tr></tbody></table></div>
+<h3>5.4 內規問答規格（<code>core/retrieval.py</code>、<code>agent/qa.py</code>、<code>POST /api/ask</code>：K1–K10）</h3>
+<p>網頁下方提供獨立的「內規問答」區塊，不需先建立需求評估即可使用，定位為小型關鍵字檢索 RAG（<strong>不是向量檢索、沒有語意理解</strong>）：</p>
+<div class="table-wrap"><table><thead><tr><th>代號</th><th>模組／檔案</th><th>規格重點</th></tr></thead><tbody><tr><td><strong>知識庫與同義詞</strong></td><td><code>knowledge/policies.md</code>、<code>knowledge/synonyms.md</code></td><td>收錄 10 條虛構示範內規（<code>P01–P10</code>，非任何機構真實規定）；同義詞表每行以「口語詞=條文詞」設定，目前僅 3 組（<code>個資=個人資料</code>、<code>部門=單位</code>、<code>徵信資料=聯徵資料</code>）。</td></tr><tr><td><strong>K1–K3、K7</strong></td><td><code>core/retrieval.py</code></td><td>檢索前依同義詞表補詞並保留原詞，再以<strong>中文雙字詞＋BM25</strong> 進行關鍵字計分（英文／數字保留原詞、標題加權），取達分數門檻的前 3 條（<code>k=3</code>）；無關問題回傳空清單 <code>[]</code>，同輸入同結果。</td></tr><tr><td><strong>K4、K9</strong></td><td><code>agent/qa.py</code></td><td>查無條文時直接回傳 <code>source=&quot;none&quot;</code>（含「查不到」），<strong>不呼叫 LLM</strong>；沒設定 LLM 時回傳 <code>source=&quot;extract&quot;</code>，以檢索條文原文與出處回覆。有 LLM 時，問題先經 P1/P2 遮罩，僅送前 3 條請模型回傳 <code>{&quot;answer&quot;,&quot;cited&quot;}</code> JSON；若 <strong>超過 20 秒</strong>（含重試總時間，僅限問答、不改評估流程 L2）、呼叫失敗、非合法 JSON，或引用條號為空／含未檢索條號（引用不實），一律退回 <code>extract</code> 顯示條文原文並於 <code>warnings</code> 說明（模型回 <code>cited=[]</code> 且答案含「查不到」則為 <code>source=&quot;none&quot;</code>）；AI 回答數字再依 N1/N2 比對引用條文中的數字，不符列入 <code>warnings</code>。</td></tr><tr><td><strong>K5、K6、K8、K10</strong></td><td><code>web/server.py</code>、<code>web/static/</code></td><td><code>POST /api/ask</code> 接受 <code>{question}</code>（1–500 字，否則 <code>400</code>），沿用 W1/W2 防護；畫面標示「虛構內規・關鍵字檢索」，附 3 個範例問題，查詢中顯示「查詢中…」並隱藏空結果框，只使用 <code>textContent</code> 渲染，並以 <code>[hidden] { display: none !important; }</code> 確保隱藏元素不顯示。</td></tr></tbody></table></div>
+<h3>5.5 訪談 → 優先順序規格（<code>agent/interview.py</code>、<code>/interview.html</code>：T1–T9）</h3>
+<p>從首頁頁首「訪談優先排序」連結進入新頁 <code>/interview.html</code>：貼上訪談紀錄 → 由 AI 抽取痛點、場景、事實與佐證原句 → 由程式查核原句與數字 → 沿用 <code>core/rules.py</code> 同一套規則評估 → 產出優先順序清單、風險×效益矩陣與「下次訪談要問」。範例訪談為虛構（<strong>沒有訪談過任何真人</strong>），「看範例結果」為人工整理範例、非 AI 即時輸出。</p>
+<div class="table-wrap"><table><thead><tr><th>代號</th><th>模組／檔案</th><th>規格重點</th></tr></thead><tbody><tr><td><strong>虛構訪談與範例</strong></td><td><code>knowledge/interview_sample.md</code>、<code>knowledge/interview_sample.json</code></td><td>內建虛構法金授信作業科訪談全文與人工整理之抽取範例；<code>sample()</code> 經由純程式規則計算回傳並標記 <code>source=&quot;sample&quot;</code>（畫面標示「人工整理範例，非 AI 即時輸出」）。</td></tr><tr><td><strong>T1–T4 抽取與查核</strong></td><td><code>agent/interview.py</code>（<code>from_extraction</code>）</td><td>最多收錄 6 個痛點；所有原句比對均忽略空白與換行。痛點 <code>quote</code> 去空白後須 ≥ 8 字且存在於全文（否則整筆略過並警告）；欄位 <code>quote</code> 須 ≥ 4 字且存在（否則該欄位視為 <code>null</code>）。<code>monthly_cases</code>、<code>minutes_per_case</code> 與 <code>expected_saving_ratio × 100</code> 須以阿拉伯數字出現在該欄位原句，<code>department</code> 名稱須出現在其原句；所有欄位值再經 <code>agent.session.parse_facts</code> 驗證型別與範圍（不合法→<code>null</code>）。</td></tr><tr><td><strong>T5–T6 評估與排序</strong></td><td><code>agent/interview.py</code>、<code>core/rules.py</code></td><td>沿用 <code>evaluate()</code> 判定風險、阻擋、會簽、檢查清單、月／年省時數與象限；<code>followups</code>（下次訪談要問）依 <code>missing_fields</code> 順序配既有追問問題文字。排序依<strong>示範假設</strong>象限順序 <code>優先試點 → 小型快贏 → 審慎規劃 → 暫緩 → 需調整方案 → 資訊不足</code>，同象限月省時數大者在前（無時數排最後），再同依原順序。</td></tr><tr><td><strong>T7–T9 API、逾時與畫面</strong></td><td><code>agent/interview.py</code>、<code>web/server.py</code>、<code>web/static/interview.*</code></td><td>送 LLM 前先經 P1/P2 個資遮罩，原句檢查以遮罩後全文為準。<code>POST /api/interview</code> 接受 <code>{&quot;transcript&quot;}</code>（1–6000 字，否則 <code>400</code>），呼叫 <code>analyze</code> 總時限為 <strong>150 秒</strong>（函式預設 60 秒）；<code>GET /api/interview/sample</code> 回傳範例全文與人工整理結果；離線（無 LLM）、逾時、例外或非 JSON 一律回傳 <code>source=&quot;none&quot;</code>、<code>candidates=[]</code> 並附警告（<strong>不以範例頂替</strong>）。新頁沿用 W1/W2 防護與純 <code>textContent</code>/<code>createElementNS</code>，標示「虛構訪談」、分析中提示「可能需要一到兩分鐘」、矩陣下方附圖例說明<strong>紅色虛線點＝有阻擋、需調整方案（不照點位象限判讀）</strong>、資訊不足不落點、載入範例後逐字稿框捲回最上方。</td></tr></tbody></table></div>
+<h4>虛構範例預期排序（實作前由訪談原文手算・受訪單位皆為「法金授信作業科」）</h4>
+<ol><li><strong>財報登打</strong>：<code>200 × 30 × 50% ÷ 60 = 50h/月</code>；營業秘密、不送外部、draft、不面客、串接 → 中風險（M1/M3）；會簽 業務、資訊、資安；<strong>優先試點</strong>。</li><li><strong>公開產業新聞整理</strong>：<code>80 × 15 × 50% ÷ 60 = 10h/月</code>；公開資料、不送外部、suggest、不面客、不串接 → 低風險；會簽 業務、資訊；<strong>小型快贏</strong>。</li><li><strong>初審意見起草</strong>：<code>120 × 45 × 40% ÷ 60 = 36h/月</code>；個資＋聯徵、送外部、draft、不面客、串接 → 高風險、<strong>B1 阻擋</strong>；五部門全會簽；<strong>需調整方案</strong>（矩陣為紅色虛線點）。</li><li><strong>內部授信規章查詢</strong>：次數未統計 → <code>monthly_cases=null</code>、時數缺；內部資料、不送外部、suggest、不面客、不串接 → 中風險；會簽 業務、資訊；<strong>資訊不足</strong>（不落點；下次訪談要問僅列每月案件數）。</li></ol>
+<blockquote>
+<p><strong>實測紀錄（2026-12-06）</strong>：以真實免費 AI 執行此虛構範例一次耗時約 17 秒，四案欄位與事先手算一致；另有一次超過 60 秒逾時（之後將 <code>POST /api/interview</code> 上限調整為 150 秒）。此僅為<strong>一份虛構訪談、一次成功，不可寫成準確率</strong>。</p>
+</blockquote>
+<hr>
+<h2>六、Agent 與程式分工架構</h2>
+<pre><code class="language-mermaid">flowchart TB
+    subgraph Web["表現與介面層 (web/)"]
+        UI["瀏覽器介面&lt;br/&gt;單案追問與評估卡 / 一頁摘要 / 內規問答 / 訪談優先排序 (/interview.html)"]
+        API["本機 HTTP API (127.0.0.1:8765)&lt;br/&gt;W1/W2 跨站防護、100KB 上限、路徑防護"]
+        UI &lt;--&gt; API
+    end
+
+    subgraph Agent["Agent 協調層 (agent/) — 僅處理語言"]
+        SESS["Session 狀態機 (A1–A8)&lt;br/&gt;只補填 None 欄位、容錯退回範本"]
+        QA["內規問答協調 (K4/K9)&lt;br/&gt;20 秒逾時、引用驗證、失敗退回原文"]
+        INT["訪談抽取與排序 (T1–T9)&lt;br/&gt;原句／數字查核、150 秒 API 上限、不以範例頂替"]
+        LLM["外部／內部 LLM 介面 (L1)&lt;br/&gt;1. 抽取自然語言事實 JSON&lt;br/&gt;2. 撰寫純文字主管摘要&lt;br/&gt;3. 依檢索條文回答內規並附出處&lt;br/&gt;4. 從訪談抽痛點、場景、事實與原句"]
+        SESS &lt;--&gt; LLM
+        QA &lt;--&gt; LLM
+        INT &lt;--&gt; LLM
+    end
+
+    subgraph Core["確定性核心層 (core/) — 零 LLM 依賴、獨立可測"]
+        RULES["規則引擎 (M1/R/D/B1/C/E/Q)&lt;br/&gt;風險、阻擋、會簽、檢查清單、效益、象限"]
+        RETR["關鍵字檢索 (K1–K3/K7)&lt;br/&gt;中文雙字詞＋BM25、3 組同義詞、取前 3 條"]
+        REDACT["個資遮罩 (P1/P2)&lt;br/&gt;身分證／手機／Email"]
+        NUM["數字查核 (N1/N2)&lt;br/&gt;比對摘要與回答之允許數值集合"]
+    end
+
+    API --&gt; SESS
+    API --&gt; QA
+    API --&gt; INT
+    SESS --&gt; RULES
+    INT --&gt; RULES
+    QA --&gt; RETR
+    SESS --&gt;|"送 LLM 前"| REDACT
+    QA --&gt;|"送 LLM 前"| REDACT
+    INT --&gt;|"送 LLM 前"| REDACT
+    SESS --&gt;|"LLM 回傳摘要後"| NUM
+    QA --&gt;|"LLM 回傳回答後"| NUM</code></pre>
+<div class="table-wrap"><table><thead><tr><th>職責項目</th><th>歸屬模組</th><th>設計理由</th></tr></thead><tbody><tr><td>自然語言理解、多欄位一次抽取</td><td><strong>Agent / LLM</strong></td><td>降低業務人員填表阻力，能用口語描述需求</td></tr><tr><td>主管摘要文字潤飾（問題／場景／流程）</td><td><strong>Agent / LLM</strong></td><td>提升可讀性，失敗時自動降級為確定性範本</td></tr><tr><td>內規檢索回答與出處整理</td><td><strong>Agent / LLM（<code>agent/qa.py</code>）</strong></td><td>僅在關鍵字檢索命中條文後由 LLM 摘要作答並附出處；查不到不呼叫 LLM，逾時 20 秒、失敗或引用不實自動改顯示條文原文</td></tr><tr><td>訪談痛點、場景、事實與原句抽取</td><td><strong>Agent / LLM（<code>agent/interview.py</code>）</strong></td><td>由 LLM 從逐字稿找出候選痛點、建議場景與事實並附原句；送出前先遮罩個資，失敗或逾時（API 上限 150 秒）不以範例頂替</td></tr><tr><td>訪談原句與數字查核、多案排序與補問</td><td><strong>確定性程式（<code>agent/interview.py</code>＋<code>core/rules.py</code>）</strong></td><td>原句存在檢查、數字與部門名稱出現檢查、<code>parse_facts</code> 型別檢查、沿用同一套規則評估與固定順序排序皆由程式執行</td></tr><tr><td>風險判定、B1 阻擋、會簽名單、檢查清單</td><td><strong>確定性程式（<code>core/rules.py</code>）</strong></td><td>治理紅線必須 100% 可預測、可稽核、可重現</td></tr><tr><td>效益算式與象限分類</td><td><strong>確定性程式（<code>core/rules.py</code>）</strong></td><td>避免 LLM 算錯數字或隨意調整門檻</td></tr><tr><td>內規關鍵字檢索與同義詞補詞</td><td><strong>確定性程式（<code>core/retrieval.py</code>）</strong></td><td>中文雙字詞＋BM25 零外部依賴、離線可用、同輸入同結果且易於查核</td></tr><tr><td>輸入個資遮罩、輸出數字查核</td><td><strong>確定性程式（<code>core/redact.py</code>、<code>core/numbers.py</code>）</strong></td><td>不依賴模型自制力，以程式強制把關輸入與輸出</td></tr><tr><td>最終採納、方案調整與合規核准</td><td><strong>人工覆核與各審查單位</strong></td><td>系統僅供前期評估輔助，決策責任歸屬於人</td></tr></tbody></table></div>
+<hr>
+<h2>七、安全與合規設計</h2>
+<pre><code class="language-mermaid">flowchart LR
+    S1["1. 本機與傳輸防護&lt;br/&gt;127.0.0.1 綁定 / W1 Host&lt;br/&gt;W2 Origin &amp; JSON / 100KB"] --&gt; S2["2. 送出前輸入遮罩&lt;br/&gt;P1/P2 遮蔽身分證、手機、Email&lt;br/&gt;金鑰不入日誌與例外"]
+    S2 --&gt; S3["3. 規則硬把關&lt;br/&gt;B1 阻擋聯徵送外模&lt;br/&gt;不覆寫已知事實 / 缺資料不低判"]
+    S3 --&gt; S4["4. 輸出查核與人工覆核&lt;br/&gt;N1/N2 數字查核警示&lt;br/&gt;C3 人工覆核 / C4 稽核留痕"]</code></pre>
+<ul><li><strong>資料分級與紅線阻擋</strong>：依資料敏感度區分公開、內部、個資、聯徵與營業秘密；聯徵資料與外部雲端模型並用即觸發 <strong>B1</strong> 阻擋，並於摘要強制改寫為調整後方案。相關資料分級標準與聯徵使用限制均<strong>需合規確認</strong>。</li><li><strong>外部模型使用限制</strong>：免費層外部模型依供應商條款可能將輸入用於產品改進與人工審閱，本原型<strong>嚴禁輸入真實客戶資料</strong>，僅限虛構資料；若未來導入正式商用 API 或內部地端模型，其供應商資料保存條款（<strong>C5</strong>）、跨境傳輸與委外管理程序均<strong>需合規確認</strong>。</li><li><strong>AI 幻覺防線</strong>：透過嚴格型別解析（<strong>A1</strong>）、僅填缺漏欄位（<strong>A4</strong>）與輸出數字查核（<strong>N1/N2</strong>），防止模型捏造數據或篡改已確認事實；所有草擬、執行或面向客戶情境均列出人工覆核（<strong>C3</strong>）與稽核紀錄（<strong>C4</strong>）要求。</li><li><strong>法規遵循聲明</strong>：本原型與規格書涉及個人資料保護、聯徵資料使用、AI 模型治理與內部控制等規範事項，均列為<strong>需合規確認</strong>，正式上線前須通過法遵、資安與風險管理單位審查。</li></ul>
+<hr>
+<h2>八、跨部門分工表</h2>
+<div class="table-wrap"><table><thead><tr><th>部門／角色</th><th>前期評估與規則校準階段</th><th>系統建置與落地階段</th><th>關鍵交付物／把關點</th></tr></thead><tbody><tr><td><strong>法金業務／徵審單位</strong></td><td>參與訪談驗證痛點、提供真實作業流程與工時基準</td><td>參與沙盒試點、執行 AI 產出人工覆核（C3）、回饋可用性</td><td>痛點清單、作業基準資料、試點回饋</td></tr><tr><td><strong>數位規劃人員</strong></td><td>主導訪談、轉化數位轉型目標、撰寫規格與管理層簡報</td><td>協調跨部門會簽與排程、追蹤成效指標、執行停損檢視</td><td>訪談報告、規格書、優先排序與成效簡報</td></tr><tr><td><strong>資訊／工程團隊</strong></td><td>評估內部／外部模型架構與系統串接（M3）成本</td><td>建置內網環境、SSO／權限控管（C6）、稽核儲存（C4）與維運監控</td><td>系統架構設計、測試報告、上線與回退方案</td></tr><tr><td><strong>資安單位</strong></td><td>校準資安規則（M2/M3/H2/B1）與遮罩需求</td><td>審查模型介面安全、供應商條款（C5）、權限與弱點掃描（<strong>需合規確認</strong>）</td><td>資安審查意見、滲透／弱掃通過證明</td></tr><tr><td><strong>法遵／合規單位</strong></td><td>確認資料使用紅線、聯徵限制（C2）與內外規要求（<strong>需合規確認</strong>）</td><td>審查去識別化標準（C1）、客戶告知與稽核保存年限（<strong>需合規確認</strong>）</td><td>合規審查意見、試點／上線准許條件</td></tr><tr><td><strong>風險管理單位</strong></td><td>校準高風險分級標準（H1–H4）與審查門檻</td><td>針對高風險／審慎規劃案件進行專審與定期風險檢視</td><td>風險評估意見、例外管理核准</td></tr></tbody></table></div>
+<hr>
+<h2>九、成效指標與量測方法</h2>
+<blockquote>
+<p><strong>假設聲明</strong>：下列指標僅為<strong>規劃階段之量測設計（假設）</strong>，目前<strong>無任何實測數據或宣稱之省時成果</strong>；所有目標值均須於 Phase 0 建立現行基準線並經訪談與管理層核定後方可填入。</p>
+</blockquote>
+<div class="table-wrap"><table><thead><tr><th>構面</th><th>指標名稱</th><th>量測方法／公式</th><th>資料來源與基準線建立方式</th></tr></thead><tbody><tr><td><strong>流程效率</strong></td><td>單案前期評估耗時</td><td>從提案提交至完成初評摘要之工作天數（中位數）</td><td>於試點前收集 4–8 週現行人工評估紀錄作為基準線（待訪談確認）</td></tr><tr><td><strong>流程效率</strong></td><td>補件來回次數</td><td>單案因漏填關鍵事實而退回補問之次數</td><td>比較導入前信件／會議往返紀錄與導入後系統工作階段紀錄</td></tr><tr><td><strong>評估品質</strong></td><td>必填欄位完整率</td><td>完成 9 項必填欄位且無「資訊不足」之送審案件比例</td><td>系統評估紀錄自動統計</td></tr><tr><td><strong>評估品質</strong></td><td>會簽漏列率／覆核一致率</td><td>系統判定之風險與會簽清單，經審查單位複核後需補加會簽之比例</td><td>資安／法遵／風管複核紀錄抽檢</td></tr><tr><td><strong>安全防護</strong></td><td>阻擋案早期攔截數</td><td>於開發前即被 B1 攔截並完成架構調整之案件數</td><td>系統阻擋日誌與調整紀錄</td></tr><tr><td><strong>安全防護</strong></td><td>數字查核警示覆核率</td><td>出現 N1/N2 警示之摘要中，經人工核對修正之比例（目標應為全部覆核，待定案）</td><td>人工覆核紀錄（正式版需補建持久化日誌）</td></tr><tr><td><strong>採用度</strong></td><td>提案完成率與使用者回饋</td><td>啟動評估後完成一頁摘要之比例＋訪談滿意度問卷</td><td>試點期間系統計數與試點後質化回饋</td></tr></tbody></table></div>
+<hr>
+<h2>十、分階段上線與停損條件</h2>
+<pre><code class="language-mermaid">flowchart LR
+    P0["Phase 0：訪談與校準&lt;br/&gt;4 類對象訪談&lt;br/&gt;校準規則與合規紅線"] --&gt; G0{"關卡 0&lt;br/&gt;痛點與紅線確認？"}
+    G0 -- "是" --&gt; P1["Phase 1：沙盒試點&lt;br/&gt;僅限虛構／去識別資料&lt;br/&gt;驗證流程與規則一致率"]
+    G0 -- "否：停損" --&gt; S0["中止開發或改回&lt;br/&gt;輕量表單檢核"]
+    P1 --&gt; G1{"關卡 1&lt;br/&gt;可用且審查通過？"}
+    G1 -- "是" --&gt; P2["Phase 2：內網受控導入&lt;br/&gt;補齊登入、分權、DB&lt;br/&gt;與地端／企業模型"]
+    G1 -- "否：停損" --&gt; S1["暫停 AI 模組&lt;br/&gt;保留離線規則評估"]
+    P2 --&gt; G2{"關卡 2&lt;br/&gt;資安／合規核准？"}
+    G2 -- "是" --&gt; P3["Phase 3：擴大推廣&lt;br/&gt;納管多部門提案&lt;br/&gt;定期檢視門檻與成效"]
+    G2 -- "否：停損" --&gt; S2["限縮範圍或回退&lt;br/&gt;待補齊控管再審"]</code></pre>
+<div class="table-wrap"><table><thead><tr><th>階段</th><th>範圍與資料限制</th><th>進入下一階段條件（Gate）</th><th>停損／回退條件（Kill / Rollback）</th></tr></thead><tbody><tr><td><strong>Phase 0：訪談與規則校準</strong></td><td>不上線；訪談 4 類對象、校準 9 欄位、風險規則與 30h 假設門檻</td><td>確認真實痛點存在；資安／法遵完成初步紅線校準（<strong>需合規確認</strong>）</td><td>訪談顯示評估非主要瓶頸，或各單位無法就評估標準達成共識 → 停止投入</td></tr><tr><td><strong>Phase 1：內部沙盒試點</strong></td><td>少數法金規劃與業務種子人員；<strong>僅限虛構或經合規核准之去識別資料</strong></td><td>評估一致率與可用性達共識標準；確認 LLM 輔助具實質價值</td><td>業務抗拒使用、人工覆核修正成本高於節省工時，或模型錯誤頻繁 → <strong>停用 LLM 抽取／摘要，降級為純規則表單</strong></td></tr><tr><td><strong>Phase 2：企業內網受控導入</strong></td><td>補齊 SSO 登入、角色分權、持久化資料庫、完整遮罩與企業級模型</td><td>通過資安弱掃、法遵審查與壓力／穩定度測試（<strong>需合規確認</strong>）</td><td>資安或法遵審查不通過且改造投入超出預期效益 → 暫緩上線並維持 Phase 1 離線模式</td></tr><tr><td><strong>Phase 3：擴大推廣與治理</strong></td><td>擴大至法金各子單位，定期產出管理層提案組合報表</td><td>持續追蹤成效指標並每季檢討規則門檻</td><td>連續兩季採用率低落或重大合規疏失風險 → 凍結推廣並檢討下線</td></tr></tbody></table></div>
+<hr>
+<h2>十一、已知限制（現行原型邊界）</h2>
+<ol><li><strong>個資遮罩範圍有限</strong>：<code>core/redact.py</code> 目前僅以規則比對遮蔽<strong>台灣身分證號、手機號碼與 Email</strong>，尚未涵蓋姓名、地址、公司名稱、統一編號、銀行帳號、授信案號或非結構化文字中的間接識別資訊。</li><li><strong>工作階段僅存於記憶體、無登入與權限控制</strong>：<code>web/server.py</code> 將所有工作階段存於伺服器記憶體，重啟即遺失；目前無身分驗證、角色分權、多租戶隔離與正式稽核資料庫。</li><li><strong>僅為本機單人示範原型</strong>：伺服器預設僅綁定 <code>127.0.0.1:8765</code>，雖具逐工作階段鎖定（L3），但無高可用架構、跨機擴充與生產環境監控能力；列印版面尚未完成跨瀏覽器實測。</li><li><strong>免費模型不穩且只能用虛構資料</strong>：外部免費層 LLM 偶發逾時、限流或格式不穩（雖已具 L2 重試與退回範本保護），且依服務條款輸入內容可能被用於產品改進與人工審閱，<strong>嚴禁輸入真實客戶或機密業務資料</strong>。</li><li><strong>規則門檻與效益均為示範假設</strong>：每月 30 小時門檻、風險權重與象限定義尚未經過正式訪談與管理層／合規核定，不可直接作為正式核准依據。</li><li><strong>內規問答為小型關鍵字檢索，無語意理解</strong>：知識庫目前僅有 10 條虛構內規（<code>P01–P10</code>），檢索使用中文雙字詞＋BM25 關鍵字比對（<strong>不是向量檢索</strong>），同義詞表 <code>knowledge/synonyms.md</code> 僅有 3 組（<code>個資=個人資料</code>、<code>部門=單位</code>、<code>徵信資料=聯徵資料</code>）。以未公開題目做小樣本抽查，10 題中有 9 題符合（相關題 5/6、無關題 4/4），未命中的是「系統日誌要保存哪些欄位」（因「日誌」字面對不到 <code>P08</code> 的「紀錄」）；此為小樣本抽查，<strong>不可寫成準確率</strong>。下一步（尚未實作）為導入向量檢索與擴大評測集。</li><li><strong>訪談優先排序的查核與介面限制</strong>：<code>/interview.html</code> 內建訪談為虛構示範、沒有訪談過任何真人，「看範例結果」是人工整理範例而非 AI 輸出；2026-12-06 以真實免費 AI 跑範例僅一份虛構訪談、一次成功（約 17 秒，另一次超過 60 秒逾時後上限調為 150 秒），<strong>不可寫成準確率</strong>。程式查核的邊界包含：(1) 原句存在不代表原句足以支持該欄位判斷（尤其是非數字欄位）；(2) 數字只檢查「有出現在該欄位原句」，不檢查是否對應錯欄位；(3) 痛點（<code>pain</code>）與場景（<code>scenario</code>）文字由 AI 撰寫、未查核；(4) 目前不能在畫面上直接修改抽出來的欄位；(5) 排序順序與門檻皆為示範假設；(6) 所有結果仍需由人對照原句確認。</li></ol>
+  </main>
+</body>
+</html>
