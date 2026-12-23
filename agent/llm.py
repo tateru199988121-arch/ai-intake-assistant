@@ -92,16 +92,31 @@ def _parse_retry_after(exc: urllib.error.HTTPError) -> float | None:
     return min(seconds, MAX_RETRY_AFTER_SECONDS)
 
 
+def _shrink_socket_timeout(resp: Any, remaining: float) -> None:
+    """把 socket 逾時改成剩餘時間，避免對方停住時多等 urlopen 當下的舊逾時值。
+
+    取用私有屬性 resp.fp.raw._sock；取不到（例如測試用的假回應）時略過，
+    所以必須有真實 socket 的測試（tests/test_mustfix_r2_1_real_socket.py）守住。
+    """
+    try:
+        resp.fp.raw._sock.settimeout(max(0.001, remaining))
+    except AttributeError:
+        return
+
+
 def _read_with_deadline(resp: Any, deadline: float | None) -> str:
-    """逐段讀取回應並檢查總 deadline；對方慢速送資料時不會拖過上限。
+    """逐段讀取回應並檢查總 deadline，每次讀取前把 socket 逾時縮為剩餘時間。
 
     使用 read1（有資料就返回），不用 read(n)（會等到湊滿才返回）。
-    注意：urlopen() 接收標頭階段仍只有單次 socket 逾時，不在此函式涵蓋範圍。
+    注意：urlopen() 接收標頭階段仍只有單次 socket 逾時（慢送標頭無法保證準時），不在此函式涵蓋範圍。
     """
     chunks: list[bytes] = []
     while True:
-        if deadline is not None and time.monotonic() >= deadline:
-            raise TimeoutError("LLM 請求超過總逾時上限")
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("LLM 請求超過總逾時上限")
+            _shrink_socket_timeout(resp, remaining)
         chunk = resp.read1(8192)
         if not chunk:
             break
@@ -138,6 +153,12 @@ class _BaseHTTPClient:
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(model={self._model!r}, base_url={self._base_url!r})"
+
+    def _effective_max_tokens(self, requested: int | None) -> int:
+        """用途要求的最低輸出上限與使用者設定取較大者，不蓋掉更大的 LLM_MAX_TOKENS。"""
+        if requested is None:
+            return self._max_tokens
+        return max(self._max_tokens, requested)
 
     def _sanitize(self, message: str) -> str:
         if self._api_key:
@@ -277,7 +298,7 @@ class OpenAIClient(_BaseHTTPClient):
         payload = {
             "model": self._model,
             "temperature": self._temperature,
-            "max_tokens": max_tokens if max_tokens is not None else self._max_tokens,
+            "max_tokens": self._effective_max_tokens(max_tokens),
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -325,7 +346,7 @@ class AnthropicClient(_BaseHTTPClient):
         payload = {
             "model": self._model,
             "temperature": self._temperature,
-            "max_tokens": max_tokens if max_tokens is not None else self._max_tokens,
+            "max_tokens": self._effective_max_tokens(max_tokens),
             "system": system,
             "messages": [{"role": "user", "content": user}],
         }

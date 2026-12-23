@@ -117,3 +117,13 @@ def test_m1_truncated_qa_answer_falls_back_to_extract(monkeypatch):
 
     assert result["source"] == "extract"
     assert result["warnings"]
+
+
+@pytest.mark.parametrize(("user_setting", "expected"), [(1024, 4096), (8192, 8192)])
+def test_m1_interview_limit_is_max_of_user_setting_and_4096(monkeypatch, user_setting, expected):
+    """訪談上限 = max(使用者 LLM_MAX_TOKENS, 4096)：設定更大時不得被蓋成 4096。"""
+    seen = _fake_openai_server(monkeypatch, _sample_output_text(), SAMPLE_OUTPUT_TOKENS)
+    client = OpenAIClient("k", "m", "https://llm.invalid", max_tokens=user_setting)
+    analyze(SAMPLE_MD_PATH.read_text(encoding="utf-8"), llm=client)
+
+    assert seen[0]["max_tokens"] == expected
