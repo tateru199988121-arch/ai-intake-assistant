@@ -40,6 +40,9 @@ MAX_TITLE_CHARS = 200
 MAX_PAIN_CHARS = 2000
 MAX_MESSAGE_CHARS = 2000
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 30.0
+# 單案流程（/message、/report）的 LLM 總時限：略高於 L2 最長 184 秒（3×60 + 2×2），
+# 不改需求 L2，只擋住 Retry-After 造成的延長。
+SESSION_LLM_TOTAL_TIMEOUT_SECONDS = 190.0
 DEFAULT_MAX_SESSIONS = 256
 DEFAULT_SESSION_TTL_SECONDS = 3600.0
 
@@ -455,7 +458,10 @@ class AssessmentRequestHandler(BaseHTTPRequestHandler):
                     return
                 try:
                     with self._get_session_lock(session_id):
-                        report = session.report(fallback_on_unsupported_numbers=True)
+                        report = session.report(
+                            timeout_s=SESSION_LLM_TOTAL_TIMEOUT_SECONDS,
+                            fallback_on_unsupported_numbers=True,
+                        )
                 except ValueError as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                     return
@@ -630,7 +636,9 @@ class AssessmentRequestHandler(BaseHTTPRequestHandler):
             return
         try:
             with self._get_session_lock(session_id):
-                result = session.say(text)
+                result = session.say(
+                    text, timeout_s=SESSION_LLM_TOTAL_TIMEOUT_SECONDS
+                )
                 state = session.state()
         except ValueError as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})

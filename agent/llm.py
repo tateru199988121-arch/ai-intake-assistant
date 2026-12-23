@@ -92,6 +92,25 @@ def _parse_retry_after(exc: urllib.error.HTTPError) -> float | None:
     return min(seconds, MAX_RETRY_AFTER_SECONDS)
 
 
+def _read_with_deadline(resp: Any, deadline: float | None) -> str:
+    """逐段讀取回應並檢查總 deadline；對方慢速送資料時不會拖過上限。
+
+    使用 read1（有資料就返回），不用 read(n)（會等到湊滿才返回）。
+    注意：urlopen() 接收標頭階段仍只有單次 socket 逾時，不在此函式涵蓋範圍。
+    """
+    chunks: list[bytes] = []
+    while True:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError("LLM 請求超過總逾時上限")
+        chunk = resp.read1(8192)
+        if not chunk:
+            break
+        chunks.append(chunk)
+    if deadline is not None and time.monotonic() > deadline:
+        raise TimeoutError("LLM 請求超過總逾時上限")
+    return b"".join(chunks).decode("utf-8")
+
+
 class _BaseHTTPClient:
     _provider_name = "unknown"
 
@@ -196,7 +215,7 @@ class _BaseHTTPClient:
                 req_timeout = REQUEST_TIMEOUT_SECONDS
             try:
                 with urllib.request.urlopen(req, timeout=req_timeout) as resp:
-                    raw = resp.read().decode("utf-8")
+                    raw = _read_with_deadline(resp, deadline)
                 break
             except Exception as exc:
                 retryable = False
