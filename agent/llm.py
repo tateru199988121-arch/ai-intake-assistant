@@ -20,6 +20,8 @@ RETRY_DELAY_SECONDS = 2
 MAX_RETRY_AFTER_SECONDS = 60.0
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_MAX_TOKENS = 1024
+# 訪談分析最多 6 個痛點、每個 9 欄位加原句；4 案範例即需約 1,538 tokens，故放大上限。
+INTERVIEW_MAX_TOKENS = 4096
 MAX_METRICS_HISTORY = 500
 RETRYABLE_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
 
@@ -241,7 +243,12 @@ class OpenAIClient(_BaseHTTPClient):
     _provider_name = "openai"
 
     def complete(
-        self, system: str, user: str, *, timeout: float | None = None
+        self,
+        system: str,
+        user: str,
+        *,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> str:
         url = f"{self._base_url}/chat/completions"
         headers = {
@@ -251,7 +258,7 @@ class OpenAIClient(_BaseHTTPClient):
         payload = {
             "model": self._model,
             "temperature": self._temperature,
-            "max_tokens": self._max_tokens,
+            "max_tokens": max_tokens if max_tokens is not None else self._max_tokens,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -266,6 +273,8 @@ class OpenAIClient(_BaseHTTPClient):
             raise RuntimeError("OpenAI 回傳缺少文字內容") from None
         if not isinstance(content, str):
             raise RuntimeError("OpenAI 回傳內容格式錯誤") from None
+        if data["choices"][0].get("finish_reason") == "length":
+            raise RuntimeError("OpenAI 回傳被 max_tokens 截斷")
         raw_usage = data.get("usage")
         usage: dict[str, Any] = raw_usage if isinstance(raw_usage, dict) else {}
         self._record_metrics(
@@ -281,7 +290,12 @@ class AnthropicClient(_BaseHTTPClient):
     _provider_name = "anthropic"
 
     def complete(
-        self, system: str, user: str, *, timeout: float | None = None
+        self,
+        system: str,
+        user: str,
+        *,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> str:
         url = f"{self._base_url}/v1/messages"
         headers = {
@@ -292,7 +306,7 @@ class AnthropicClient(_BaseHTTPClient):
         payload = {
             "model": self._model,
             "temperature": self._temperature,
-            "max_tokens": self._max_tokens,
+            "max_tokens": max_tokens if max_tokens is not None else self._max_tokens,
             "system": system,
             "messages": [{"role": "user", "content": user}],
         }
@@ -311,6 +325,8 @@ class AnthropicClient(_BaseHTTPClient):
         ]
         if not texts:
             raise RuntimeError("Anthropic 回傳缺少文字內容") from None
+        if data.get("stop_reason") == "max_tokens":
+            raise RuntimeError("Anthropic 回傳被 max_tokens 截斷")
         raw_usage = data.get("usage")
         usage: dict[str, Any] = raw_usage if isinstance(raw_usage, dict) else {}
         self._record_metrics(
@@ -322,8 +338,8 @@ class AnthropicClient(_BaseHTTPClient):
         return "".join(texts)
 
 
-def supports_timeout_arg(llm: Any) -> bool:
-    """檢查 llm.complete 是否接受 timeout 關鍵字參數。"""
+def _supports_kwarg(llm: Any, name: str) -> bool:
+    """檢查 llm.complete 是否接受指定的關鍵字參數。"""
     complete = getattr(llm, "complete", None)
     if not callable(complete):
         return False
@@ -334,7 +350,7 @@ def supports_timeout_arg(llm: Any) -> bool:
     for param in sig.parameters.values():
         if param.kind == inspect.Parameter.VAR_KEYWORD:
             return True
-        if param.name == "timeout" and param.kind in (
+        if param.name == name and param.kind in (
             inspect.Parameter.POSITIONAL_OR_KEYWORD,
             inspect.Parameter.KEYWORD_ONLY,
         ):
@@ -342,8 +358,18 @@ def supports_timeout_arg(llm: Any) -> bool:
     return False
 
 
+def supports_timeout_arg(llm: Any) -> bool:
+    """檢查 llm.complete 是否接受 timeout 關鍵字參數。"""
+    return _supports_kwarg(llm, "timeout")
+
+
 def call_with_timeout(
-    llm: Any, system_prompt: str, user_prompt: str, timeout_s: float
+    llm: Any,
+    system_prompt: str,
+    user_prompt: str,
+    timeout_s: float,
+    *,
+    max_tokens: int | None = None,
 ) -> str:
     """呼叫 LLM 並套用總逾時上限。
 
@@ -352,7 +378,10 @@ def call_with_timeout(
     """
     effective = max(0.0, float(timeout_s))
     if supports_timeout_arg(llm):
-        return str(llm.complete(system_prompt, user_prompt, timeout=effective))
+        extra: dict[str, Any] = {}
+        if max_tokens is not None and _supports_kwarg(llm, "max_tokens"):
+            extra["max_tokens"] = max_tokens
+        return str(llm.complete(system_prompt, user_prompt, timeout=effective, **extra))
 
     value: list[str] = []
     error: list[BaseException] = []

@@ -91,9 +91,16 @@ def _build_user_prompt(redacted_question: str, retrieved: list[Section]) -> str:
 
 
 def _call_llm_with_timeout(
-    llm: Any, system_prompt: str, user_prompt: str, timeout_s: float
+    llm: Any,
+    system_prompt: str,
+    user_prompt: str,
+    timeout_s: float,
+    *,
+    max_tokens: int | None = None,
 ) -> str:
-    return call_with_timeout(llm, system_prompt, user_prompt, timeout_s)
+    return call_with_timeout(
+        llm, system_prompt, user_prompt, timeout_s, max_tokens=max_tokens
+    )
 
 
 def answer(

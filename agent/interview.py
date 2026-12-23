@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import re
 
+from agent.llm import INTERVIEW_MAX_TOKENS
 from agent.qa import _call_llm_with_timeout, _parse_json_object, _wrap_untrusted
 from agent.session import _question_for, parse_facts
 from core.models import Facts
@@ -291,7 +292,11 @@ def analyze(transcript: str, llm=None, timeout_s: float = 60) -> dict:
 
     try:
         raw_response = _call_llm_with_timeout(
-            llm, _INTERVIEW_SYSTEM_PROMPT, user_prompt, timeout_s
+            llm,
+            _INTERVIEW_SYSTEM_PROMPT,
+            user_prompt,
+            timeout_s,
+            max_tokens=INTERVIEW_MAX_TOKENS,
         )
     except TimeoutError:
         return {
