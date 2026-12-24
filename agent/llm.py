@@ -93,13 +93,13 @@ def _parse_retry_after(exc: urllib.error.HTTPError) -> float | None:
 
 
 def _shrink_socket_timeout(resp: Any, remaining: float) -> None:
-    """把 socket 逾時改成剩餘時間，避免對方停住時多等 urlopen 當下的舊逾時值。
+    """把 socket 逾時改成剩餘時間（上限為單次逾時），避免多等舊逾時值，也不吃掉重試時間。
 
     取用私有屬性 resp.fp.raw._sock；取不到（例如測試用的假回應）時略過，
     所以必須有真實 socket 的測試（tests/test_mustfix_r2_1_real_socket.py）守住。
     """
     try:
-        resp.fp.raw._sock.settimeout(max(0.001, remaining))
+        resp.fp.raw._sock.settimeout(max(0.001, min(float(REQUEST_TIMEOUT_SECONDS), remaining)))
     except AttributeError:
         return
 

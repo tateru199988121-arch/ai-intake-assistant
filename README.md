@@ -148,7 +148,7 @@ LLM_MODEL=你的模型名稱
 .venv/bin/python eval/run_eval.py --mode mock
 ```
 
-2026-12-24 實測 **606 項通過**（`core`/`agent`/`web` 覆蓋率 88%），包含 Node.js 對照測試、Prompt 注入防禦與隔離邊界測試、擴充個資遮罩與負數查核、逾時 deadline 與幻覺退回測試、LLM 用量／延遲／成本觀測測試、伺服器 TTL/LRU 與輸入長度限制測試、以及公開可重現評測套件驗證。GitHub Actions CI（`.github/workflows/ci.yml`）於 push / PR 自動執行上述全部閘門。
+2026-12-24 實測 **607 項通過**（`core`/`agent`/`web` 覆蓋率 88%），包含 Node.js 對照測試、Prompt 注入防禦與隔離邊界測試、擴充個資遮罩與負數查核、逾時 deadline 與幻覺退回測試、LLM 用量／延遲／成本觀測測試、伺服器 TTL/LRU 與輸入長度限制測試、以及公開可重現評測套件驗證。GitHub Actions CI（`.github/workflows/ci.yml`）於 push / PR 自動執行上述全部閘門。
 
 ## 資料夾說明
 
