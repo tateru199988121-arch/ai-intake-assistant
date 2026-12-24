@@ -30,6 +30,8 @@
   var BANNER = "展示版・在瀏覽器內以離線模式運算，沒有 AI 參與";
   var AI_ERROR = "網頁展示版不含 AI 功能，請依 README 在本機設定 AI 後使用";
   var MAX_BODY_BYTES = 100 * 1024;
+  var MAX_TITLE_CHARS = 200;
+  var MAX_PAIN_CHARS = 2000;
 
   function jsonResponse(status, payload) {
     var serialized = JSON.stringify(payload);
@@ -305,6 +307,16 @@
             !pain.trim()
           ) {
             return jsonResponse(400, { error: "請提供非空的需求標題（title）與痛點說明（pain）" });
+          }
+          if (title.length > MAX_TITLE_CHARS) {
+            return jsonResponse(400, {
+              error: "需求標題（title）不可超過 " + MAX_TITLE_CHARS + " 字",
+            });
+          }
+          if (pain.length > MAX_PAIN_CHARS) {
+            return jsonResponse(400, {
+              error: "痛點說明（pain）不可超過 " + MAX_PAIN_CHARS + " 字",
+            });
           }
           try {
             var created = new activeSessionMod.Session(title.trim(), pain.trim());

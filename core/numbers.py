@@ -3,7 +3,9 @@
 import math
 import re
 
-_NUMBER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
+_NUMBER_RE = re.compile(
+    r"(?:(?<![A-Za-z0-9)])-)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+)
 _LIST_MARKER_RE = re.compile(
     r"^[ \t]*(\d+)(?:\.[ \t]+|、(?!\d)|\)[ \t]+)", re.MULTILINE
 )
