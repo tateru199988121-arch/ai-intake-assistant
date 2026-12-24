@@ -17,7 +17,7 @@ key, model = cfg.get("LLM_API_KEY"), cfg.get("LLM_MODEL")
 provider = (cfg.get("LLM_PROVIDER") or "anthropic").lower()
 base_url = cfg.get("LLM_BASE_URL") or None
 if not key or not model:
-    sys.exit("LLM_API_KEY 或 LLM_MODEL 沒填（{}）".format(env_path))
+    sys.exit(f"LLM_API_KEY 或 LLM_MODEL 沒填（{env_path}）")
 
 PROMPT = "只回覆 JSON：{\"ok\": true, \"model\": \"<你的模型名稱>\"}"
 start = time.time()
@@ -35,17 +35,17 @@ try:
                                            messages=[{"role": "user", "content": PROMPT}])
         text = r.choices[0].message.content or ""
     else:
-        sys.exit("不支援的 LLM_PROVIDER：{}（anthropic 或 openai）".format(provider))
+        sys.exit(f"不支援的 LLM_PROVIDER：{provider}（anthropic 或 openai）")
     ok = True
 except Exception as exc:  # 冒煙測試：任何錯誤都記下來
-    text, ok = "{}: {}".format(type(exc).__name__, exc), False
+    text, ok = f"{type(exc).__name__}: {exc}", False
 latency = time.time() - start
 
 lines = [
-    "time: {}".format(datetime.datetime.now().isoformat(timespec="seconds")),
-    "provider: {} | model: {} | base_url: {}".format(provider, model, "set" if base_url else "default"),
-    "ok: {} | latency_s: {:.1f}".format(ok, latency),
-    "reply: {}".format(text.strip()),
+    f"time: {datetime.datetime.now().isoformat(timespec='seconds')}",
+    f"provider: {provider} | model: {model} | base_url: {'set' if base_url else 'default'}",
+    f"ok: {ok} | latency_s: {latency:.1f}",
+    f"reply: {text.strip()}",
 ]
 out = "\n".join(lines).replace(key, "<KEY>") + "\n"
 os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)

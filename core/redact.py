@@ -3,8 +3,8 @@
 import re
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_TW_ID_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z][12]\d{8}(?!\d)")
-_MOBILE_RE = re.compile(r"(?<!\d)09(?:-?\d){8}(?!\d)")
+_TW_ID_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z][1289]\d{8}(?!\d)")
+_MOBILE_RE = re.compile(r"(?<!\d)(?:\+?886[- ]?0?9|09)(?:[- ]?\d){8}(?!\d)")
 
 
 def redact(text: str) -> tuple[str, int]:

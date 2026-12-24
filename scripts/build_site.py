@@ -10,7 +10,6 @@ import argparse
 from dataclasses import asdict
 import html
 import json
-import os
 from pathlib import Path
 import posixpath
 import re
@@ -18,17 +17,21 @@ import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from agent.interview import sample as interview_sample
-from core.retrieval import load_sections
-
 STATIC_DIR = ROOT / "web" / "static"
 DEMO_SRC_DIR = ROOT / "web" / "demo"
 POLICIES_PATH = ROOT / "knowledge" / "policies.md"
 SLIDES_PATH = ROOT / "docs" / "簡報.html"
 SPEC_PATH = ROOT / "docs" / "規格書.md"
+
+
+def _load_demo_sources() -> tuple[list[dict], dict]:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from agent.interview import sample as interview_sample
+    from core.retrieval import load_sections
+
+    sections = [asdict(section) for section in load_sections(POLICIES_PATH)]
+    return sections, interview_sample()
 
 DEMO_JS_FILES = ("rules.js", "session.js", "retrieval.js", "demo-shim.js")
 INJECT_JS_ORDER = ("rules.js", "session.js", "retrieval.js", "demo-data.js", "demo-shim.js")
@@ -50,10 +53,10 @@ def _js_safe_json(value) -> str:
 
 
 def _build_demo_data_js() -> str:
-    sections = [asdict(section) for section in load_sections(POLICIES_PATH)]
+    sections, sample_data = _load_demo_sources()
     payload = {
         "sections": sections,
-        "interview_sample": interview_sample(),
+        "interview_sample": sample_data,
     }
     serialized = _js_safe_json(payload)
     return (

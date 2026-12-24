@@ -54,20 +54,54 @@
    4. **內部授信規章查詢**：未統計件數 → **資訊不足**（不落點，並在「下次訪談要問」列出須補問每月件數）
 3. **以 AI 分析新訪談（僅本機設定 AI 後可用）**：貼上 1–6,000 字虛構訪談逐字稿，點「用 AI 分析」。系統先遮罩常見個資再送 LLM 抽取最多 6 個痛點與佐證原句，接著由程式驗證原句是否存在、數字與部門是否出現在原句及型別範圍，最後沿用同一套規則排序並產出補問清單（API 逾時上限 150 秒；失敗或離線時回傳空清單與提醒，不會拿範例頂替）。
 
+## 架構
+
+```mermaid
+flowchart TD
+    U["瀏覽器：單案評估、內規問答、訪談排序"] --> W["程式：web/server.py 接收請求"]
+    W --> S["程式：agent/session.py 管理已填欄位與評估摘要"]
+    S --> R["程式：core/rules.py 計算工時、風險、會簽與優先順序"]
+    S -->|啟用 AI 時送出遮罩後的內容| L["LLM：經 agent/llm.py 抽取欄位或撰寫摘要"]
+    L -->|程式驗證欄位與摘要數字| S
+    W --> Q["程式：agent/qa.py 透過 core/retrieval.py 檢索內規"]
+    Q -->|啟用 AI 且命中條文| A["LLM：經 agent/llm.py 依命中條文作答"]
+    A -->|程式核對引用與數字| Q
+    W --> I["程式：agent/interview.py 處理訪談或載入人工整理範例"]
+    I -->|啟用 AI 時送出遮罩後的訪談| X["LLM：經 agent/llm.py 抽取痛點與佐證原句"]
+    X -->|程式驗證原句、數字與欄位| I
+    I -->|有效欄位| R
+    S --> O["畫面：評估摘要、條文引用或訪談排序"]
+    Q --> O
+    I --> O
+    U -->|靜態展示版| D["程式：web/demo/demo-shim.js 在瀏覽器提供離線流程"]
+    D --> O
+```
+
 ## 本機執行
 
 需要 Python 3.11 以上版本（若要跑展示版 JS 對照測試，另需 Node.js）。
 
 ```bash
-# 1. 建立虛擬環境並安裝相依套件
+# 1. 建立虛擬環境並安裝執行期相依套件（若要跑測試／lint，請改裝 requirements-dev.txt）
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 2. 啟動本機伺服器（僅綁定 127.0.0.1:8765）
+# 2. 啟動本機伺服器（預設僅綁定 127.0.0.1:8765，可用 HOST/PORT 或 --host/--port 覆寫）
 .venv/bin/python -m web.server
 ```
 
-啟動後以瀏覽器開啟 `http://localhost:8765`（或 `http://127.0.0.1:8765`）。若未設定 `.env` 金鑰，系統會自動以**離線模式（未使用 AI）**運行。
+啟動後以瀏覽器開啟 `http://localhost:8765`（或 `http://127.0.0.1:8765`），亦可透過 `GET /health` 檢查服務狀態與目前工作階段數。若未設定 `.env` 金鑰，系統會自動以**離線模式（未使用 AI）**運行。
+
+伺服器內建安全與穩定保護：僅接受同埠本機 `Host`/`Origin`（非本機綁定可透過 `ALLOWED_HOSTS` 設定）、強制回應 `X-Frame-Options: DENY` 與 `Content-Security-Policy`、設定 socket 逾時與 Session TTL／LRU 上限，並限制輸入長度（標題 ≤ 200 字、痛點 ≤ 2,000 字、補充訊息 ≤ 2,000 字、問答 ≤ 500 字、訪談 ≤ 6,000 字）。
+
+### 容器化執行（可選）
+
+專案根目錄提供非 root 使用者與 `/health` 健康檢查的 `Dockerfile`：
+
+```bash
+docker build -t ai-intake-assistant .
+docker run --rm -p 8765:8765 -e ALLOWED_HOSTS=localhost:8765,127.0.0.1:8765 ai-intake-assistant
+```
 
 ### 建置靜態展示網站
 
@@ -76,6 +110,7 @@ python3 -m venv .venv
 ```
 
 建置腳本僅使用 Python 標準庫且不會讀取 `.env`，輸出至 `site/`（已列入 `.gitignore`）。
+建置後可直接在瀏覽器開啟 `site/demo/index.html`，點選內建範例開始離線評估。
 
 ## AI 設定（可選）
 
@@ -88,22 +123,32 @@ LLM_BASE_URL=
 LLM_MODEL=你的模型名稱
 ```
 
-- `LLM_PROVIDER`：支援 `openai`（預設，使用 OpenAI 相容 `/chat/completions` 協定）或 `anthropic`（使用 `/v1/messages` 協定）。
+- `LLM_PROVIDER`：支援 `openai`（預設，使用 OpenAI 相容 `/chat/completions` 協定）或 `anthropic`（使用 `/v1/messages` 協定）。若填寫未知值會明確記錄錯誤並拋出 `ValueError`，不會靜默切換為離線模式。
 - `LLM_API_KEY`：API 金鑰；留空或缺少 `LLM_MODEL` 時會自動切換為離線模式。金鑰不會寫入日誌或例外訊息。
 - `LLM_BASE_URL`：自訂端點網址；留空時採用程式內建之預設端點（OpenAI 或 Anthropic 官方端點）。
 - `LLM_MODEL`：模型名稱。
+- 選用進階參數：`LLM_TEMPERATURE`（預設 `0.2`）、`LLM_MAX_TOKENS`（預設 `1024`）、`LLM_RETRY_BACKOFF`（預設 `1.0`，設為 `2.0` 啟用指數退避）、`LLM_RETRY_JITTER`（預設 `0.0`，重試隨機抖動上限秒數）。每次呼叫均記錄延遲、token 用量與參考估算成本，並支援 `Retry-After` 標頭與整體逾時 deadline 控制。
 
 **免費額度與資料安全須知**：
 - 外部模型之免費方案常有速率限制、較高延遲或偶發失敗（程式已內建重試與逾時降級保護）。
 - 依多數供應商之免費方案條款，輸入內容可能被用於產品改進與人工審閱；**本工具僅限輸入虛構資料，切勿輸入真實客戶資料、帳號或任何機密文件**。
 
-## 測試怎麼跑
+## 測試與品質檢查
 
 ```bash
-.venv/bin/python -m pytest -q
+# 安裝開發與測試工具
+.venv/bin/pip install -r requirements-dev.txt
+
+# 執行全量測試與覆蓋率（含 Node.js 展示版對照測試）
+.venv/bin/python -m pytest --cov=core --cov=agent --cov=web --cov-report=term-missing -q
+
+# 靜態檢查、型別檢查與離線可重現評測
+.venv/bin/ruff check core agent web eval scripts tests
+.venv/bin/mypy
+.venv/bin/python eval/run_eval.py --mode mock
 ```
 
-測試涵蓋確定性規則、個資遮罩與數字查核、Session 狀態機與容錯、Web 安全防護（W1/W2）、逾時與重試穩定度、內規 RAG 與 UI 流程、訪談原句與數字查核、以及靜態展示版建置與 Python／JavaScript 對照測試。
+2026-12-24 實測 **607 項通過**（`core`/`agent`/`web` 覆蓋率 88%），包含 Node.js 對照測試、Prompt 注入防禦與隔離邊界測試、擴充個資遮罩與負數查核、逾時 deadline 與幻覺退回測試、LLM 用量／延遲／成本觀測測試、伺服器 TTL/LRU 與輸入長度限制測試、以及公開可重現評測套件驗證。GitHub Actions CI（`.github/workflows/ci.yml`）於 push / PR 自動執行上述全部閘門。
 
 ## 資料夾說明
 
@@ -114,8 +159,11 @@ LLM_MODEL=你的模型名稱
 | `web/` | 本機標準庫伺服器（`server.py`）、前端畫面（`static/`）、展示版 JS 移植與攔截層（`demo/`） |
 | `knowledge/` | 虛構知識資料：10 條示範內規（`policies.md`）、同義詞表（`synonyms.md`）、虛構訪談全文與人工整理範例（`interview_sample.md` / `.json`） |
 | `scripts/` | 工具腳本：靜態展示版建置（`build_site.py`）、環境與連線檢查工具 |
-| `docs/` | 規格與文件：需求清單（`需求.md`）、系統規格書（`規格書.md`）、5 頁簡報（`簡報.html`）、練習手冊 |
-| `tests/` | 自動化測試（`pytest`，含 Node.js 對照驗收） |
+| `eval/` | 公開可重現評測資料集（內規問答、訪談抽取、單案抽取、Prompt 注入對抗）與自動化評測腳本（`run_eval.py`） |
+| `docs/` | 規格與文件：需求清單（`需求.md`）、系統規格書（`規格書.md`）、架構決策紀錄（[docs/adr](docs/adr/)）、5 頁簡報（`簡報.html`）、練習手冊 |
+| `tests/` | 自動化測試（`pytest`，含 Node.js 對照驗收與安全／觀測／基礎建設測試） |
+| `.github/workflows/` | GitHub Actions CI 工作流（`ci.yml`：Python 3.12＋Node.js 執行 ruff、mypy、pytest-cov、eval 與建置驗證） |
+| `Dockerfile` / `pyproject.toml` | 非 root 容器化部署設定（含 `/health` 健康檢查）與 ruff／mypy 集中設定 |
 | `ai-workflow/` | 多代理協作規則、Hook 與任務範例 |
 
 ## AI 協作方法
@@ -133,4 +181,5 @@ LLM_MODEL=你的模型名稱
    - 訪談優先排序曾以真實免費模型實測內建虛構訪談一次耗時約 17 秒且四案欄位與手算一致，另一次逾 60 秒（之後將 API 上限調至 150 秒）；僅為一份虛構訪談、一次成功，**不可宣稱準確率**。
 3. **內規檢索為關鍵字比對**：採中文雙字詞＋BM25 與僅 3 組同義詞（`個資=個人資料`、`部門=單位`、`徵信資料=聯徵資料`），不是向量檢索、沒有語意理解。
 4. **訪談查核邊界**：原句存在於全文不代表該句足以支持非數字欄位判斷；數字查核僅確認該數值出現在該欄位原句中，無法保證未對應錯欄位；痛點與場景文字由 AI 撰寫且未查核；畫面目前不支援直接編輯抽出的欄位；所有結果仍須由人工對照原句覆核。
-5. **安全與部署邊界**：個資遮罩僅涵蓋台灣身分證號、手機號碼與 Email（不含姓名、地址、統編、帳號等）；工作階段僅存於記憶體、無登入與權限分級，僅供本機單人示範使用。
+5. **安全與部署邊界**：個資遮罩涵蓋台灣大寫身分證號、新式外來人口統一證號（第 2 碼 `8`/`9`）、手機號碼（`09`、空白分隔與 `+886`/`886` 國碼）與 Email（不含小寫身分證、姓名、地址、統編、帳號等）；工作階段存於記憶體（具 TTL 與 LRU 淘汰上限）、無登入與權限分級，僅供本機或受控單人示範使用；`eval/run_eval.py --mode mock` 驗證確定性檢索與程式護欄，非真實外部模型線上準確率。
+6. **慢送標頭無法保證準時**：LLM 總時限會逐段檢查回應 body，但 `urlopen()` 接收標頭階段只有單次 socket 逾時；對方慢速送標頭時，實際等待可能超過總時限。
